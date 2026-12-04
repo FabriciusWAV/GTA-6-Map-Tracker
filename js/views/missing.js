@@ -71,7 +71,7 @@
           '<div class="ms-num">' + (x.num ? '<span>' + U.esc(x.num) + '</span>' : '') + '<b>' + U.esc(x.left) + '</b>' +
             (x.gain > 0 ? '<small title="Adds this much to the 100% score">+' + x.gain.toFixed(x.gain < 1 ? 2 : 1) + '%</small>' : '') + '</div>' +
           '<button class="link ms-go"' + (a.frame ? ' data-frame="' + U.esc(a.frame) + '"' : a.jump ? ' data-jump="' + U.esc(a.jump) + '"' : a.req ? ' data-req-go="' + U.esc(a.req) + '"' : ' data-plat="1"') + '>' + U.esc(a.label) + '</button></li>';
-      }).join('') + '</ul>' : '<p class="note">Nothing left here – well done! 🏆</p>') +
+      }).join('') + '</ul>' : '<p class="note">Nothing left here – well done.</p>') +
       '</div>';
     function asText() {
       var out = ['GTA VI – what’s missing · ' + new Date().toLocaleDateString(),

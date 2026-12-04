@@ -52,7 +52,7 @@
     sRes.innerHTML = hits.length ? hits.map(function (h) {
       var i = h.i, s = D.sub(i.subcategory), f = S.isFound(i.id);
       return '<button data-id="' + U.esc(i.id) + '"' + (f ? ' class="is-found"' : '') + '>' + App.Icons.tile(App.Icons.look(s, i)) + '<span>' + U.esc(i.name) +
-        '<small>' + U.esc(s.name) + (h.area ? ' · ' + U.esc(h.area) : '') + (App.Notes.get(i.id) ? ' · 📝' : '') + '</small></span>' + (f ? '<em title="Found">✓</em>' : '') + '</button>';
+        '<small>' + U.esc(s.name) + (h.area ? ' · ' + U.esc(h.area) : '') + (App.Notes.get(i.id) ? ' · note' : '') + '</small></span>' + (f ? '<em title="Found">✓</em>' : '') + '</button>';
     }).join('') + (all.length > hits.length ? '<p class="muted small pad">' + all.length + ' matches – type more to narrow it down</p>' : '')
       : '<p class="muted small pad">No matches · tip: <code>flamingo: ocean</code> searches one type</p>';
   });

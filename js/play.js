@@ -115,7 +115,7 @@
     built.querySelector('.pv-verb').textContent = D.verb(sub.id).done;
     built.querySelector('.pv-skip').disabled = !it;
     if (!it) {
-      info.innerHTML = '<p class="pv-none">Every ' + U.esc(sub.name) + ' on the map is ' + D.verb(sub.id).lower + ' 🎉<br><button class="link" data-pv="change">Pick another type ›</button></p>';
+      info.innerHTML = '<p class="pv-none">Every ' + U.esc(sub.name) + ' on the map is ' + D.verb(sub.id).lower + '<br><button class="link" data-pv="change">Pick another type ›</button></p>';
       mini.show(null);
       return;
     }
@@ -125,7 +125,7 @@
     info.innerHTML = '<div class="pv-thumb" hidden></div>' +
       '<h2>' + U.esc(it.name) + '</h2>' +
       '<small class="pv-where">' + U.esc(area) + (dist != null ? ' · ' + (dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : dist + ' m') + ' from the last one' : '') + '</small>' +
-      (note ? '<p class="pv-note">📝 ' + U.esc(note) + '</p>' : '') +
+      (note ? '<p class="pv-note">' + U.esc(note) + '</p>' : '') +
       (it.description ? '<p>' + U.esc(it.description) + '</p>' : '') +
       (it.hints && it.hints.length ? '<ul class="hints">' + it.hints.slice(0, 3).map(function (h) { return '<li>' + U.esc(h) + '</li>'; }).join('') + '</ul>' : '');
     built.querySelector('.pv-full').href = '#map/' + encodeURIComponent(it.id);

@@ -50,7 +50,7 @@ App.Guide = (function () {
           '<em><i class="near-dir" style="transform:rotate(' + Math.round(bearing(here, r.i.world)) + 'deg)">' + ARROW + '</i>' + fmtDist(r.d) + '</em></button></li>';
       }).join('') + '</ol>' +
       '<div class="near-btns"><button class="ob-btn" data-near="route">Route through these</button><button class="ob-btn" data-near="move">Move pin…</button></div>'
-      : '<p class="muted small">Nothing left nearby – everything visible is done 🎉</p>');
+      : '<p class="muted small">Nothing left nearby – everything visible is done</p>');
   }
   function onClick(e) {
     var b = e.target.closest('[data-near-id]');
@@ -73,7 +73,7 @@ App.Guide = (function () {
   function context(c) {
     var map = M.leaflet(); if (!map) return;
     var el = document.createElement('div'); el.className = 'ctx-menu';
-    el.innerHTML = '<button data-c="here">📍 I’m here – what’s near?</button><button data-c="copy">Copy coordinates <small>' + c.x + ', ' + c.y + '</small></button>';
+    el.innerHTML = '<button data-c="here">I’m here – what’s near?</button><button data-c="copy">Copy coordinates <small>' + c.x + ', ' + c.y + '</small></button>';
     var pop = L.popup({ closeButton: false, className: 'ctx-pop', offset: [0, -2], autoPan: false }).setLatLng(M.toLL(c)).setContent(el).openOn(map);
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-c]'); if (!b) return;

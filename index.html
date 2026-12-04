@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="vendor/fonts/fonts.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/calm.css">
 </head>
 <body>
   <header class="top">
@@ -57,7 +58,7 @@
 
         <div class="sec-head mi-title">
           <h2>Map index</h2>
-          <span class="sec-btns"><button id="showAll">Show all</button><button id="hideAll">Hide all</button></span>
+          <span class="sec-btns"><button id="saveView" title="Save these filters as a one-click view">Save view</button><button id="showAll">All</button><button id="hideAll">None</button></span>
         </div>
         <div class="presets" id="presetRow"></div>
 
@@ -75,14 +76,14 @@
           <button id="backupRestore">Restore a daily server backup…</button>
           <button id="progressExport">Download backup file</button>
           <button id="progressImport">Restore progress…</button>
-          <button id="phoneBtn">📱 Open on your phone (QR code)…</button>
+          <button id="phoneBtn">Open on your phone…</button>
           <label class="switch"><input type="checkbox" id="notifySound"> Sound when a PlayStation trophy pops</label>
           <label class="switch"><input type="checkbox" id="notifyDesktop"> Desktop notification for new trophies</label>
           <label class="switch"><input type="checkbox" id="sheetToggle"> Use icon sheet (Rockstar artwork, private use)</label>
           <p class="muted small" id="dataErrors"></p>
         </details>
       </aside>
-      <button class="sb-open" id="sbOpen" hidden>☰ Filters</button>
+      <button class="sb-open" id="sbOpen" hidden>Filters</button>
 
       <div class="map-wrap">
         <div id="map"></div>
@@ -192,6 +193,7 @@
   <script src="js/hotkeys.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/palette.js"></script>
+  <script src="js/chrome.js"></script>
   <script>
     /* cache map tiles offline (service workers need http(s), not file://) */
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {

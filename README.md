@@ -25,13 +25,13 @@ While the Start exe runs, two keys work in every program, also while a game or O
 
 A tracker tab must be open. The keys call `POST http://127.0.0.1:5173/api/hotkey?action=found` (or `action=undo`), so a Stream Deck or any other tool on this PC can send the same request. Only this PC is allowed, and requests from other web pages are refused. If another program already uses F9 or F10, the server window says so.
 
-By default the server only answers **this computer** (it listens on 127.0.0.1 / ::1 and refuses other host names). To use the tracker from a phone or tablet on your Wi-Fi, start it with `node scripts/serve.mjs --lan`, or write `TRACKER_LAN=1` in `.env` (then the Start exe uses LAN mode too). It prints the addresses to open, and *Data & map tools ▸ Open on your phone* shows them as a QR code. Even in LAN mode, the PlayStation token can only be changed from this computer.
+By default the server only answers **this computer** (it listens on 127.0.0.1 / ::1 and refuses other host names). To use the tracker from a phone or tablet on your Wi-Fi, start it with `node scripts/serve.mjs --lan`, or write `TRACKER_LAN=1` in `.env` (then the Start exe uses LAN mode too). It prints the addresses to open, and *Settings ▸ Open on your phone* shows them as a QR code. Even in LAN mode, the PlayStation token can only be changed from this computer.
 
 ## Play view (phone)
 
 The **Play** tab (`#play`, Alt+7) is made for a phone next to the controller: pick what you are collecting, and it shows the nearest marker you still need with a small map, the description, your note and a screenshot, plus three big buttons: **Found** (marks it and moves to the next nearest), **Skip** and **Undo**. *Keep screen on* uses the browser's wake lock; phones only allow that on `https://` or `localhost`, so over a Wi-Fi address set a longer screen timeout instead.
 
-Changes sync live between every open tab and device: after any device saves (about a second after a change), the others pull and merge it (`GET /api/events`). New PlayStation trophies show a message in the tracker too, with an optional sound and desktop notification (*Data & map tools*).
+Changes sync live between every open tab and device: after any device saves (about a second after a change), the others pull and merge it (`GET /api/events`). New PlayStation trophies show a message in the tracker too, with an optional sound and desktop notification (*Settings ▸ Phone & alerts*).
 
 The tracker can be installed as an app (Chrome/Edge: *Install app* in the address bar; on a phone: *Add to Home screen*). `manifest.webmanifest` and `assets/icons/` hold the app details.
 
@@ -39,7 +39,7 @@ The page must be served over http(s), not opened as `file://`. The service worke
 
 ## Profiles
 
-*Data & map tools ▸ Profile* keeps separate progress for a second playthrough or another player. Each profile has its own progress, current task, activity log, session and route; your markers, notes, screenshots, filters, overlays and the PlayStation link are shared. Switching reloads the page. With more than one profile, the header shows the active one. Server backups of other profiles go to `data/backups/profiles/<id>/` (the first profile, *Main*, stays in `data/backups/`). Deleting a profile removes its progress from the browser but keeps its server backups.
+*Settings ▸ Profiles* keeps separate progress for a second playthrough or another player. Each profile has its own progress, current task, activity log, session and route; your markers, notes, screenshots, filters, overlays and the PlayStation link are shared. Switching reloads the page. With more than one profile, the header shows the active one. Server backups of other profiles go to `data/backups/profiles/<id>/` (the first profile, *Main*, stays in `data/backups/`). Deleting a profile removes its progress from the browser but keeps its server backups.
 
 ## Automatic backup
 
@@ -47,7 +47,17 @@ When the site is served by `scripts/serve.mjs`, every change is backed up to `da
 
 The backup includes your progress, your own markers, your personal marker notes, your screenshot notes, and your Quick mode and filter settings. Uploaded screenshot files are copied to `data/backups/images/` and come back automatically in a new browser.
 
-If the map opens with empty progress (for example after clearing browser data, or in a new browser), it restores the latest backup automatically. Under *Data & map tools ▸ Restore a daily server backup…* you can pick an older daily snapshot to restore.
+If the map opens with empty progress (for example after clearing browser data, or in a new browser), it restores the latest backup automatically. Under *Settings ▸ Backup ▸ Restore a daily server backup…* you can pick an older daily snapshot to restore.
+
+## Layout
+
+The top bar shows five pages (Map, Dashboard, 100% Checklist, Platinum, What's missing) and a few quiet numbers. Everything else is one click or key away:
+
+- **⋯ menu** (top right): OBS overlay, Play view, command palette, quick map mode, keyboard shortcuts and Settings.
+- **Settings** (⋯ menu, the link at the bottom of the sidebar, or Ctrl+K → Settings): backup and restore, profiles, phone & alerts, marker import/export and icon sheet, poster image.
+- **Layer button** (top right of the map): Detailed or Poster map, and area completion %.
+- **Marker panel**: one main button (*Mark as Found / Completed / Robbed …*) and a row of small actions: done + next, next one left, route, copy link, copy coordinates. Notes are a single line that grows as you type.
+- The backup dot in the top bar only shows up when something needs attention.
 
 ## Map filters and shortcuts
 
@@ -218,7 +228,7 @@ You can add your own screenshots to any marker in the panel, either as a URL or 
 
 If a marker has no images, or an image fails to load, the panel shows "Screenshot not available yet".
 
-**Icon sheet:** `assets/blips/sheet.webp` is Rockstar artwork the site owner supplied for private use. You can switch to the recreated icons under *Data & map tools*.
+**Icon sheet:** `assets/blips/sheet.webp` is Rockstar artwork the site owner supplied for private use. You can switch to the recreated icons under *Settings ▸ Markers*.
 
 ## Icons (blips)
 

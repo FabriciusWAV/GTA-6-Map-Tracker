@@ -43,7 +43,7 @@
     /* several open tabs: only the first one to see this trophy rings */
     var key = 'gta6tracker.lastTrophyAlert', id = String(t.id) + '|' + (t.earnedAt || '') + (t.test ? '|test' + Date.now() : '');
     try { if (localStorage.getItem(key) === id) return; localStorage.setItem(key, id); } catch (e) {}
-    var g = GR[t.type] || 'Bronze', title = (t.test ? 'Test · ' : '') + '🏆 ' + g + ' trophy: ' + (t.name || '');
+    var g = GR[t.type] || 'Bronze', title = (t.test ? 'Test · ' : '') + g + ' trophy: ' + (t.name || '');
     U.toast(title, null, 7000);
     if (nset.sound) chime(t.type === 'platinum');
     if (nset.desktop && window.Notification && Notification.permission === 'granted' && document.hidden) {

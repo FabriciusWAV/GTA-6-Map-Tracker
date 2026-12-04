@@ -82,10 +82,7 @@
   /* the dot opens Data & map tools at the backup buttons */
   var dot = $('#bkDot');
   if (dot) dot.onclick = function () {
-    if (App.UI && App.UI.view() !== 'map') location.hash = '#map';
-    var t = $('#tools'); if (t) t.open = true;
-    var sb = $('#sbOpen'); if (sb && !sb.hidden) sb.click();
-    setTimeout(function () { var s = $('#backupStatus'); if (s) s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120);
+    if (App.Settings) App.Settings.open('backup');
   };
 
   /* ---- manual restore from a daily snapshot ---- */

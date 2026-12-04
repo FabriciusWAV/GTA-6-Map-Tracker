@@ -50,7 +50,7 @@
           (t.missable ? ' <span class="tag bad">missable</span>' : '') + (p.psn ? ' <span class="tag psn" title="Unlocked on PlayStation' + (p.psnAt ? ' ' + U.esc(U.timeAgo(p.psnAt)) : '') + '">PSN ✓</span>' : '') +
           (masked ? '' : ' ' + App.Focus.pin('trophy', t.id)) + '</b>' +
           '<small>' + (masked ? 'Story spoiler – <button class="link" data-reveal-t="' + U.esc(t.id) + '">show</button>' : U.esc(t.description || '')) + '</small>' +
-          (t.missable && !p.done ? '<small class="pl-miss">⚠ ' + U.esc(t.missable) + '</small>' : '') +
+          (t.missable && !p.done ? '<small class="pl-miss">Missable: ' + U.esc(t.missable) + '</small>' : '') +
           (masked ? '' : '<small class="pl-how">' + U.esc(k.text || '') +
             (k.frame ? ' <button class="link" data-frame="' + k.frame + '">' + k.label + '</button>' : '') +
             (k.jump ? ' <button class="link" data-jump="' + k.jump + '">' + k.label + '</button>' : '') + '</small>') +

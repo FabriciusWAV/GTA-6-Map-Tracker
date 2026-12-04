@@ -28,7 +28,7 @@ App.Hotkeys = (function () {
   /* returns a short message for the toast */
   function found() {
     var f = F.get();
-    if (!f) return 'No current task – pin one with 📌 first';
+    if (!f) return 'No current task – pin one first';
     var subId = f.kind === 'sub' ? f.id : f.kind === 'req' ? (reqById(f.id) || {}).sub : null;
     if (subId) {
       var it = f.kind === 'sub' && f.itemId && D.get(f.itemId);

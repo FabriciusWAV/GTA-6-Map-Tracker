@@ -56,8 +56,8 @@
     }
     var pct = Math.min(100, today / goal * 100);
     return '<div class="stat big goal-stat"><div class="ring goal' + (today >= goal ? ' met' : '') + '" style="--p:' + pct.toFixed(1) + '"><span>' + today + '</span></div>' +
-      '<div><b>Today</b><small>' + (today >= goal ? 'Goal of ' + goal + ' reached 🎉' : (goal - today) + ' more to reach today’s goal of ' + goal) +
-      ' · ' + (streak ? '🔥 ' + streak + ' day' + (streak > 1 ? 's' : '') + ' in a row' : 'no streak yet') + '</small>' +
+      '<div><b>Today</b><small>' + (today >= goal ? 'Goal of ' + goal + ' reached' : (goal - today) + ' more to reach today’s goal of ' + goal) +
+      ' · ' + (streak ? streak + ' day' + (streak > 1 ? 's' : '') + ' in a row' : 'no streak yet') + '</small>' +
       '<button class="link" data-goal>Change goal</button></div></div>';
   }
 

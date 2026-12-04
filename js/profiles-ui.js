@@ -13,11 +13,9 @@
     var b = document.createElement('button');
     b.className = 'prof-badge'; b.type = 'button';
     b.title = 'Active profile – click to switch';
-    b.textContent = '👤 ' + P.activeName();
+    b.textContent = P.activeName();
     b.onclick = function () {
-      if (App.UI && App.UI.view() !== 'map') location.hash = '#map';
-      var t = document.getElementById('tools'); if (t) t.open = true;
-      if (row) row.scrollIntoView({ block: 'center' });
+      if (App.Settings) App.Settings.open('profiles');
       var s = row && row.querySelector('select'); if (s) s.focus();
     };
     var brand = document.querySelector('header.top .brand');

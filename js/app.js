@@ -27,6 +27,15 @@
   var selected = null, view = 'map';
 
   var notes = App.Notes.all, noteOf = App.Notes.get, setNote = App.Notes.set;
+  /* thin line icons for the marker panel's action row */
+  function ln(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var PI = {
+    doneNext: ln('<path d="m4 12 4 4 7-8"/><path d="M15 16h5m-2-2 2 2-2 2"/>'),
+    next: ln('<circle cx="12" cy="12" r="8.5"/><path d="M10 8.5 13.5 12 10 15.5"/>'),
+    route: ln('<circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/>'),
+    link: ln('<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>'),
+    pin: ln('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>')
+  };
   /* other things you still need within ~400 m of this marker */
   function alsoNear(it) {
     if (!App.Guide) return '';
@@ -187,16 +196,18 @@
     row.innerHTML = presets.map(function (p, k) {
       return '<span class="pre-chip' + (samePreset(p) ? ' on' : '') + '"><button data-pre="' + k + '" title="Show: ' + U.esc(p.subs.length + ' types · ' + p.status) + '">' + U.esc(p.name) + '</button>' +
         '<button class="pre-x" data-pre-del="' + k + '" title="Delete this view" aria-label="Delete ' + U.esc(p.name) + '">×</button></span>';
-    }).join('') + '<button class="pre-add" data-pre-add title="Save the types and status you see now as a one-click view">＋ Save view</button>';
+    }).join('');
+    row.hidden = !presets.length;
   }
+  function saveView() {
+    var name = prompt('Name for this view (e.g. "Collectibles", "Trophy hunt"):'); if (!name || !name.trim()) return;
+    presets = presets.filter(function (p) { return p.name !== name.trim(); });
+    presets.push({ name: name.trim().slice(0, 30), subs: curSubs(), status: F.status });
+    U.lsSet(LS_P, presets); renderPresets(); U.toast('Saved view: ' + name.trim());
+  }
+  $('#saveView').onclick = saveView;
   $('#presetRow').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-pre], [data-pre-del], [data-pre-add]'); if (!b) return;
-    if (b.hasAttribute('data-pre-add')) {
-      var name = prompt('Name for this view (e.g. "Collectibles", "Trophy hunt"):'); if (!name || !name.trim()) return;
-      presets = presets.filter(function (p) { return p.name !== name.trim(); });
-      presets.push({ name: name.trim().slice(0, 30), subs: curSubs(), status: F.status });
-      U.lsSet(LS_P, presets); renderPresets(); U.toast('Saved view: ' + name.trim()); return;
-    }
+    var b = e.target.closest('[data-pre], [data-pre-del]'); if (!b) return;
     if (b.dataset.preDel != null) {
       var d = presets[+b.dataset.preDel];
       if (d && confirm('Delete the view "' + d.name + '"?')) { presets.splice(+b.dataset.preDel, 1); U.lsSet(LS_P, presets); renderPresets(); }
@@ -257,27 +268,26 @@
         '<div class="badges">' +
           '<span class="badge v-' + it.verification + '">' + U.esc(D.verifLabel(it.verification)) + '</span>' +
           (it.approx ? '<span class="badge v-approx" title="' + (it.near ? 'Within ~50 m of a named landmark' : 'Position is area-level only') + '">' + (it.near ? '≈ Near ' + U.esc(it.near) : '≈ Area only') + '</span>' : '') +
-          (tracked ? '<span class="badge ' + (f ? 'is-found' : 'is-todo') + '">' + (f ? vb.done + ' ' + U.timeAgo(S.foundAt(it.id)) : vb.not) + '</span>' : '') +
+          (tracked && f ? '<span class="badge is-found">' + U.esc(U.timeAgo(S.foundAt(it.id))) + '</span>' : '') +
         '</div>' +
         (tracked ? '<button class="btn-found' + (f ? ' is-found' : '') + '" id="pFound">' + App.Icons.svg('check') + '<span>' + (f ? vb.done : vb.mark) + '</span>' + (f ? '<small>Undo</small>' : '<kbd>F</kbd>') + '</button>' +
-          '<div class="pn-mini">' +
-            (!f ? '<button id="pFoundNext" title="Mark ' + vb.lower + ' and fly to the nearest one left of this type (Shift+F)">' + vb.done + ' &amp; next <kbd>⇧F</kbd></button>' : '') +
-            (sp.found < sp.mapped ? '<button id="pNext" title="Fly to the nearest ' + U.esc(sub.name) + ' still left (J)">Next one left <kbd>J</kbd></button>' : '') +
+          '<div class="pn-acts">' +
+            (!f ? '<button id="pFoundNext" title="' + vb.done + ' and go to the next one (Shift+F)">' + PI.doneNext + '<span>+ Next</span></button>' : '') +
+            (sp.found < sp.mapped ? '<button id="pNext" title="Nearest ' + U.esc(sub.name) + ' still left (J)">' + PI.next + '<span>Next</span></button>' : '') +
+            (sp.found < sp.mapped ? '<button class="pn-route" data-route-sub="' + U.esc(sub.id) + '" data-route-from="' + U.esc(it.id) + '" title="Route through the nearest ones left">' + PI.route + '<span>Route</span></button>' : '') +
+            '<button id="pLink" title="Copy a link to this marker">' + PI.link + '<span>Link</span></button>' +
+            '<button id="pCoords" title="Copy coordinates (X ' + it.world.x + ' · Y ' + it.world.y + ')">' + PI.pin + '<span>Coords</span></button>' +
           '</div>' +
           '<div class="pn-prog"><span>' + U.esc(sub.name) + '</span><b>' + sp.found + ' / ' + (sp.total || sp.mapped) + '</b>' + (req ? '<small>' + req.target + ' needed for 100%</small>' : '') +
           '<div class="bar"><i style="width:' + U.pct(sp.found, sp.total || sp.mapped) + '%"></i></div></div>' +
-          alsoNear(it) +
-          (sp.found < sp.mapped ? '<button class="pn-route" data-route-sub="' + U.esc(sub.id) + '" data-route-from="' + U.esc(it.id) + '" title="Plan a route through the nearest markers you have not found yet">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg><span>Route through the nearest ones left</span></button>' : '') : '') +
+          alsoNear(it) : '') +
         (it.approx ? '<p class="approx-note">' + (it.near ? U.esc(it.description) : 'Area only – use the hint below.') + ' Drag the marker in Quick map mode (Q) to pin the exact spot.</p>' : '') +
         (it.location ? '<h3>Location</h3><p>' + U.esc(it.location) + '</p>' : '') +
         (it.description && !it.approx ? '<h3>Description</h3><p>' + U.esc(it.description) + '</p>' : '') +
         (it.hints.length ? '<h3>Hints</h3><ul class="hints">' + it.hints.map(function (h) { return '<li>' + U.esc(h) + '</li>'; }).join('') + '</ul>' : '') +
-        '<h3>My note</h3><textarea class="pn-note" id="pNote" rows="2" maxlength="2000" placeholder="e.g. needs a boat · come back at night">' + U.esc(noteOf(it.id)) + '</textarea>' +
+        '<textarea class="pn-note" id="pNote" rows="1" maxlength="2000" placeholder="Add a note…" aria-label="Your note">' + U.esc(noteOf(it.id)) + '</textarea>' +
         (it.wiki ? '<p class="meta"><a href="' + U.esc(it.wiki) + '" target="_blank" rel="noopener noreferrer">IGN guide for this location ↗</a></p>' : '') +
-        '<p class="meta">' + (it.source ? 'Source: ' + (srcUrl ? '<a href="' + U.esc(srcUrl) + '" target="_blank" rel="noopener noreferrer">' + U.esc(it.source.label || srcUrl) + '</a>' : U.esc(it.source.label)) + '<br>' : '') +
-          '<button class="pn-coords" id="pCoords" title="Copy coordinates">X ' + it.world.x + ' · Y ' + it.world.y + ' m</button> · <code>' + U.esc(it.id) + '</code>' +
-          ' · <button class="pn-coords" id="pLink" title="Copy a link that opens this marker">Copy link</button></p>' +
+        (it.source ? '<p class="meta" title="' + U.esc(it.id) + '">Source: ' + (srcUrl ? '<a href="' + U.esc(srcUrl) + '" target="_blank" rel="noopener noreferrer">' + U.esc(it.source.label || srcUrl) + '</a>' : U.esc(it.source.label)) + '</p>' : '') +
         (it.origin === 'user' ? '<div class="panel-actions"><button id="pEdit">Edit</button><button id="pDelete" class="danger">Delete</button></div>' : '') +
       '</div>';
     $('#pClose').onclick = function () { select(null); };
@@ -285,8 +295,9 @@
     if ($('#pFound')) $('#pFound').onclick = function () { S.toggle(it.id); };
     if ($('#pFoundNext')) $('#pFoundNext').onclick = function () { foundAndNext(); };
     if ($('#pNext')) $('#pNext').onclick = function () { jumpNext(); };
-    $('#pCoords').onclick = function () { U.copy(it.world.x + ', ' + it.world.y, 'Copied coordinates'); };
-    $('#pLink').onclick = function () { U.copy(itemLink(it.id), 'Copied link'); };
+    if ($('#pCoords')) $('#pCoords').onclick = function () { U.copy(it.world.x + ', ' + it.world.y, 'Copied coordinates'); };
+    if ($('#pLink')) $('#pLink').onclick = function () { U.copy(itemLink(it.id), 'Copied link'); };
+    var nt0 = $('#pNote'); if (nt0) { var grow = function () { nt0.style.height = 'auto'; nt0.style.height = nt0.scrollHeight + 'px'; }; nt0.addEventListener('input', grow); setTimeout(grow, 0); }
     var nt = $('#pNote'), ntTimer = null;
     nt.addEventListener('input', function () { clearTimeout(ntTimer); ntTimer = setTimeout(function () { setNote(it.id, nt.value); }, 400); });
     nt.addEventListener('blur', function () { clearTimeout(ntTimer); setNote(it.id, nt.value); });
@@ -344,7 +355,7 @@
     var cur = selected && D.get(selected), from = cur ? cur.world : M.fromLL(M.leaflet().getCenter());
     /* markers you already passed with J are skipped, so J keeps moving forward instead of bouncing back */
     var nx = nearestUnfound(sub, from, selected, true) || nearestUnfound(sub, from, selected, false);
-    if (!nx) { U.toast('No unfound ' + D.sub(sub).name + ' left 🎉'); return; }
+    if (!nx) { U.toast('No unfound ' + D.sub(sub).name + ' left'); return; }
     if (selected) { backStack.push(selected); if (backStack.length > 50) backStack.shift(); }
     reveal(nx.id);
   }
@@ -614,7 +625,7 @@
 
   /* Small API for add-ons (quick map mode) */
   App.UI = {
-    frameSub: frameSub, setStatus: setStatus, redo: redoLast, filters: function () { return { subs: Array.from(F.subs), status: F.status }; },
+    frameSub: frameSub, setStatus: setStatus, redo: redoLast, saveView: function () { saveView(); }, filters: function () { return { subs: Array.from(F.subs), status: F.status }; },
     view: function () { return view; },
     showSub: function (subId) { if (!F.subs.has(subId)) { F.subs.add(subId); saveF(); renderTree(); renderMap(); } },
     status: function () { return F.status; },

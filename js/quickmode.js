@@ -33,7 +33,7 @@
     var last = history.length ? D.get(history[history.length - 1]) : null;
     bar.innerHTML =
       '<div class="qb-top">' +
-        '<b class="qb-title">⚡ Quick map</b>' +
+        '<b class="qb-title">Quick map</b>' +
         '<span class="qb-hint">Click the map to place <b style="color:' + (sub.color || cat.color) + '">' + U.esc(sub.name) + '</b></span>' +
         '<label class="qb-opt"><input type="checkbox" id="qbFound"' + (markFound ? ' checked' : '') + '> Mark as found</label>' +
         '<button class="qb-x" id="qbClose" title="Leave quick mode (Esc)">✕</button>' +

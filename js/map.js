@@ -250,7 +250,7 @@ App.Map = (function () {
     var note = App.Notes ? App.Notes.get(it.id) : '';
     return (src ? '<img src="' + U.esc(src) + '" alt="" loading="lazy">' : '') +
       '<b>' + U.esc(it.name) + '</b><small>' + U.esc(sub ? sub.name : '') + ' · <span class="' + (f ? 'ok' : '') + '">' + (f ? '✓ ' + vb.done : vb.not) + '</span></small>' +
-      (note ? '<small class="mk-tip-note">📝 ' + U.esc(note.length > 80 ? note.slice(0, 80) + '…' : note) + '</small>' : '');
+      (note ? '<small class="mk-tip-note">' + U.esc(note.length > 80 ? note.slice(0, 80) + '…' : note) + '</small>' : '');
   }
 
   function render(items) {

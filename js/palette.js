@@ -33,6 +33,9 @@
     out.push({ kind: 'Action', label: 'Redo', key: 'Ctrl+Y', run: function () { App.UI.redo(); } });
     if (App.Route && App.Route.active && App.Route.active()) out.push({ kind: 'Action', label: 'Stop the route', run: function () { App.Route.clear(); } });
     if (App.Focus && App.Focus.get()) out.push({ kind: 'Action', label: 'Clear the current task', run: function () { App.Focus.clear(); } });
+    if (App.Settings) out.push({ kind: 'Action', label: 'Settings', words: 'backup profile phone qr notifications import export poster', run: function () { App.Settings.open(); } });
+    out.push({ kind: 'Action', label: 'Quick map mode', key: 'Q', words: 'place edit markers', run: function () { toMap(); var qb = document.getElementById('quickBtn'); if (qb) qb.click(); } });
+    if (App.UI.saveView) out.push({ kind: 'Action', label: 'Save these filters as a view', words: 'preset filter', run: function () { App.UI.saveView(); } });
     out.push({ kind: 'Action', label: 'Keyboard shortcuts', key: '?', run: function () { var b = document.querySelector('.keys-btn, #keysBtn, [aria-label="Keyboard shortcuts"]'); if (b) b.click(); } });
 
     D.categories().forEach(function (c) {

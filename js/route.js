@@ -70,7 +70,7 @@ App.Route = (function () {
     n = n || (st && st.n) || (spec.subs.length > 1 ? 15 : 10);
     var stops = plan(spec, from, n);
     var name = spec.label || (spec.subs.length === 1 ? D.sub(spec.subs[0]).name : 'these types');
-    if (!stops.length) { U.toast('Nothing left to find in ' + name + ' 🎉'); return; }
+    if (!stops.length) { U.toast('Nothing left to find in ' + name); return; }
     st = { subs: spec.subs, label: spec.label || '', area: spec.area || '', n: n, start: { x: from.x, y: from.y }, stops: stops, at: Date.now() };
     open = true; save();
     if (App.UI) { spec.subs.forEach(function (s) { App.UI.showSub(s); }); if (App.UI.view() !== 'map') location.hash = '#map'; }
@@ -86,7 +86,7 @@ App.Route = (function () {
     var last = found.length ? D.get(found[found.length - 1]) : null;   // continue from the last stop you ticked off
     var from = last ? last.world : st.start;
     var stops = plan(st, from, st.n);
-    if (!stops.length) { U.toast('Nothing left to find in ' + label() + ' 🎉'); return; }
+    if (!stops.length) { U.toast('Nothing left to find in ' + label()); return; }
     st.start = { x: from.x, y: from.y }; st.stops = stops; st.at = Date.now(); save(); draw(); render();
     M.frame([{ world: from }].concat(stops.map(D.get).filter(Boolean)));
   }

@@ -58,22 +58,21 @@ App.AreaView = (function () {
     var all = Object.keys(T).map(function (k) { return T[k]; }).filter(function (x) { return x.total; })
       .sort(function (x, y) { return y.left - x.left || x.name.localeCompare(y.name); });
     box.innerHTML = '<summary><span class="av-pin" aria-hidden="true">⌖</span><span class="av-s"><small>' + (pinned ? 'Area' : 'Area at map centre') + '</small>' +
-        '<b>' + U.esc(cur || '–') + '</b></span><span class="av-left' + (a && !a.left ? ' ok' : '') + '">' + (a ? (a.left ? a.left + ' left' : 'All found ✓') : '') + '</span></summary>' +
+        '<b>' + U.esc(cur || '–') + '</b></span><span class="av-left' + (a && !a.left ? ' ok' : '') + '" title="Areas are approximate: each marker counts for the nearest named place">' + (a ? (a.left ? a.left + ' left' : 'Done ✓') : '') + '</span></summary>' +
       '<div class="av-body">' +
         (pinned ? '<button class="av-follow" data-av="follow">↺ Follow the map again</button>' : '') +
         (a ? (subs.length ? '<ul class="av-subs">' + subs.map(function (x) {
           return '<li>' + App.Icons.tile(App.Icons.look(x.sub), 'sm') + '<span class="av-nm">' + U.esc(x.sub.name) + '</span><b>' + x.list.length + '</b>' +
             '<button class="link" data-av-show="' + U.esc(x.sub.id) + '" title="Show these on the map">Show</button>' +
             '<button class="link" data-av-route="' + U.esc(x.sub.id) + '" title="Route through them, starting in ' + U.esc(cur) + '">Route</button></li>';
-        }).join('') + '</ul>' + '<div class="av-all-row"><button class="av-all-btn" data-av="showall">Show everything left here</button>' +
-          '<button class="av-all-btn" data-av="routeall" title="One route through everything still needed for 100% in ' + U.esc(cur) + ', all types mixed">Route through all of it</button></div>'
-          : '<p class="muted small">Nothing left to find here 🎉</p>') : '') +
-        '<button class="av-more" data-av="list">' + (ui.showAll ? '▾' : '▸') + ' All areas (' + all.filter(function (x) { return x.left; }).length + ' with something left)</button>' +
+        }).join('') + '</ul>' + '<div class="av-all-row"><button class="av-all-btn" data-av="showall">Show all</button>' +
+          '<button class="av-all-btn" data-av="routeall" title="One route through everything still needed in ' + U.esc(cur) + ', all types mixed">Route through all</button></div>'
+          : '<p class="muted small">Nothing left here</p>') : '') +
+        '<button class="av-more" data-av="list">' + (ui.showAll ? 'Hide areas' : 'All areas') + '</button>' +
         (ui.showAll ? '<ul class="av-list">' + all.map(function (x) {
           return '<li class="' + (x.name === cur ? 'on' : '') + (x.left ? '' : ' ok') + '"><button data-av-area="' + U.esc(x.name) + '"><span>' + U.esc(x.name) + '</span>' +
             '<b>' + (x.left || '✓') + '</b><small>/ ' + x.total + '</small></button></li>';
         }).join('') + '</ul>' : '') +
-        '<p class="av-note">Areas are approximate – each marker counts for the nearest named place.</p>' +
       '</div>';
   }
   box.addEventListener('click', function (e) {

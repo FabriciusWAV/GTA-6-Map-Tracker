@@ -52,6 +52,7 @@ App.Session = (function () {
   function gainTxt(s) { return '+' + (s.psn ? Math.round(s.gain) : s.gain.toFixed(1)) + '%'; }
   function render() {
     var s = stats();
+    box.classList.toggle('idle', !openPop && !s.found && !s.ticked && !s.trophies);   // nothing yet this session: stay out of the way
     box.innerHTML = '<button class="ov-item sess-btn" aria-expanded="' + openPop + '" title="This session – click for details">' +
         '<span class="sess-dot" aria-hidden="true"></span><b>' + s.found + '</b><small>found</small><b class="up">' + gainTxt(s) + '</b><small>' + dur(s.minutes) + '</small></button>' +
       (openPop ? '<div class="sess-pop" role="dialog" aria-label="This session">' +
@@ -59,7 +60,7 @@ App.Session = (function () {
         '<div class="sess-n"><span><b>' + s.found + '</b>found</span>' + (s.ticked ? '<span><b>' + s.ticked + '</b>missions</span>' : '') +
         '<span><b>' + s.trophies + '</b>troph' + (s.trophies === 1 ? 'y' : 'ies') + '</span>' +
         '<span title="' + (s.psn ? 'In-game % from PlayStation' : 'Site estimate') + '"><b class="up">' + gainTxt(s) + '</b>100%</span></div>' +
-        (s.trophyNames.length ? '<p class="sess-tr">🏆 ' + s.trophyNames.map(U.esc).join(', ') + '</p>' : '') +
+        (s.trophyNames.length ? '<p class="sess-tr">Trophies: ' + s.trophyNames.map(U.esc).join(', ') + '</p>' : '') +
         '<p class="sess-note">A new session starts after 4 hours away. Also shown in OBS (Session layout).</p>' +
         '<button class="sess-new">↺ Start a new session</button></div>' : '');
   }

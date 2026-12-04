@@ -95,9 +95,11 @@ Allerede rettet: helt færdige klynger var en grøn klat uden tal – nu er de n
 | 6.5 | **Statusprik i toppen**: grøn = backup gemt, gul = gemmer, rød = server nede | Ved med det samme, om fremgangen er sikret | S |
 | 6.6 | **Solo-type**: Alt+klik (eller dobbeltklik) på en type i filteret viser kun den; igen for at få det hele tilbage | Hurtigt fokus uden "Hide all" + klik | S |
 
-## Fase 7 – Ro på designet (forslag)
+## Fase 7 – Ro på designet ✅
 
 Fase 1–6 har tilføjet mange knapper, chips og bokse. Denne fase fjerner og samler i stedet for at tilføje.
+
+**Lavet:** ⋯-menu i topbjælken (OBS/Play/palette/quick/genveje/indstillinger) · Settings-ark med grupper erstatter *Data & map tools* · én lag-knap på kortet · markørpanel med én hovedknap + ikonrække og voksende note · roligere sidebar (sætningscase, stille områdeboks, Settings-link i bunden) · `css/calm.css` (glas, én accent, færre kanter/versaler) · emojis fjernet fra beskeder og knapper · kortere tekster · backup-prikken vises kun ved problemer · dashboard-kortene fik titel over undertekst.
 
 | # | Ændring | Hvorfor | Str. |
 |---|---|---|---|
