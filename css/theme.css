@@ -277,8 +277,11 @@ body:has(.panel:not([hidden])) .layer-switch { right: calc(var(--panel) + 64px);
 .gal-add { border: 1px solid var(--line2); background: var(--bg3); border-radius: 6px; padding: 4px 10px; font: 600 11.5px var(--font); color: var(--text); }
 .lightbox { position: fixed; inset: 0; z-index: 5000; background: rgba(5,6,8,.94); display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; animation: pnin .15s ease-out; }
 .lightbox[hidden] { display: none; }
-.lightbox figure { margin: 0; display: grid; justify-items: center; gap: 10px; max-height: 100vh; padding: 24px 0; }
+/* fixed columns: with one picture the arrows are hidden, and the picture must not slide into their 56px column */
+.lightbox figure { grid-column: 2; grid-row: 1; min-width: 0; margin: 0; display: grid; justify-items: center; gap: 10px; max-height: 100vh; padding: 24px 0; }
 .lightbox img { max-width: 100%; max-height: calc(100vh - 110px); object-fit: contain; border-radius: 6px; box-shadow: 0 10px 40px #000; }
+.lightbox .lb-nav.prev { grid-column: 1; grid-row: 1; }
+.lightbox .lb-nav.next { grid-column: 3; grid-row: 1; }
 .lightbox figcaption { display: grid; justify-items: center; gap: 2px; font-size: 13px; color: #cfd3da; text-align: center; }
 .lightbox figcaption span { font-size: 11.5px; color: var(--muted); }
 .lb-nav, .lb-close { border: 0; background: rgba(255,255,255,.06); color: #fff; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; justify-self: center; }
