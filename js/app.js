@@ -629,7 +629,7 @@
     view: function () { return view; },
     showSub: function (subId) { if (!F.subs.has(subId)) { F.subs.add(subId); saveF(); renderTree(); renderMap(); } },
     status: function () { return F.status; },
-    select: select, reveal: reveal, openEditor: openEditor, next: jumpNext, note: noteOf, undo: undoLast, needed: needed,
+    select: select, selected: function () { return selected; }, reveal: reveal, openEditor: openEditor, next: jumpNext, note: noteOf, undo: undoLast, needed: needed,
     visible: visible, closeSidebar: closeSidebarMobile
   };
 

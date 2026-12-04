@@ -20,10 +20,31 @@ While the Start exe runs, two keys work in every program, also while a game or O
 
 | Key | Does |
 |---|---|
-| **F9** | Marks the current task (📌) found: the pinned marker, or the nearest unfound of the pinned type; a pinned mission or checklist entry is ticked off |
+| **F9** | Marks the current task found: the pinned marker, or the nearest unfound of the pinned type; a pinned mission or checklist entry is ticked off |
 | **F10** | Undoes the latest change (from the shared activity log) |
 
-A tracker tab must be open. The keys call `POST http://127.0.0.1:5173/api/hotkey?action=found` (or `action=undo`), so a Stream Deck or any other tool on this PC can send the same request. Only this PC is allowed, and requests from other web pages are refused. If another program already uses F9 or F10, the server window says so.
+A tracker tab must be open. The keys call `POST http://127.0.0.1:5173/api/hotkey?action=found` (or `action=undo`). Only this PC is allowed, and requests from other web pages are refused. If another program already uses F9 or F10, the server window says so.
+
+### Stream Deck
+
+Every Stream Deck key can call the same endpoint, with more actions than F9/F10. A tracker tab must be open (it can be in the background).
+
+1. In the Stream Deck app, install a free plugin that can send an HTTP **POST** from the Marketplace, for example *API Ninja* or *Web Requests*. The built-in *Website* action only opens a browser tab, so it won't work.
+2. Drag the plugin's request action onto a key. Method **POST**, URL `http://127.0.0.1:5173/api/hotkey?action=…` with one of the actions below. No body or headers are needed.
+3. Pin a type, mission or checklist entry as your current task in the tracker. Most keys act on it.
+
+| Action | Does |
+|---|---|
+| `found` | Marks the current task done: the marker open in the panel, the pinned marker, or the nearest one left of the pinned type; a pinned mission or checklist entry is ticked off |
+| `foundnext` | `found`, then flies to the nearest one left of that type |
+| `next` | Flies to the nearest one left of the current type (like **J**) |
+| `undo` | Undoes the latest change |
+| `route` | Starts a route through the nearest ones left of the current type; press again to stop it |
+| `hide` | Hides / shows found markers (like **H**) |
+| `areas` | Area completion % on the map, on / off (like **A**) |
+| `page-map`, `page-dashboard`, `page-checklist`, `page-platinum`, `page-missing`, `page-overlay`, `page-play` | Switches page |
+
+A good first layout: `foundnext`, `next`, `undo`, `route`, `hide`, `page-map`, `page-missing`. Use the port your server runs on (5173 unless you started it with another). The server answers `{"ok":true,"tabs":1}`; `tabs` is how many tracker tabs are listening, so 0 means none is open. An unknown action gives `{"error":"action"}`.
 
 By default the server only answers **this computer** (it listens on 127.0.0.1 / ::1 and refuses other host names). To use the tracker from a phone or tablet on your Wi-Fi, start it with `node scripts/serve.mjs --lan`, or write `TRACKER_LAN=1` in `.env` (then the Start exe uses LAN mode too). It prints the addresses to open, and *Settings ▸ Open on your phone* shows them as a QR code. Even in LAN mode, the PlayStation token can only be changed from this computer.
 

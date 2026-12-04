@@ -105,12 +105,14 @@ function api(req, res, rel) {
     req.on('close', () => { clearInterval(ping); evStreams.delete(res); });
     return true;
   }
-  /* POST /api/hotkey?action=found|undo   global hotkeys (F9/F10 in the launcher, a Stream Deck …) – only from this PC.
+  /* POST /api/hotkey?action=…   global hotkeys (F9/F10 in the launcher, a Stream Deck …) – only from this PC.
+     Actions: see HOTKEY_ACTIONS (README ▸ Stream Deck lists what each one does). 
      Requests from web pages carry an Origin header and are refused unless they come from the tracker itself. */
   if (rel === '/api/hotkey' && req.method === 'POST') {
+    const HOTKEY_ACTIONS = /^(found|foundnext|next|undo|route|hide|areas|page-(map|dashboard|checklist|platinum|missing|overlay|play))$/;
     const action = new URL(req.url, 'http://x').searchParams.get('action');
     if (!fromThisPc(req) || (req.headers.origin && !sameOrigin(req))) { res.writeHead(403, json).end('{"error":"origin"}'); return true; }
-    if (!/^(found|undo)$/.test(action || '')) { res.writeHead(400, json).end('{"error":"action"}'); return true; }
+    if (!HOTKEY_ACTIONS.test(action || '')) { res.writeHead(400, json).end('{"error":"action"}'); return true; }
     sendEvent('hotkey', { action, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
     res.writeHead(200, json).end(JSON.stringify({ ok: true, tabs: evStreams.size })); return true;
   }

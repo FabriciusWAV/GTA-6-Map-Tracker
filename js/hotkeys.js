@@ -4,9 +4,17 @@
    POST /api/hotkey?action=found|undo on the local server, which passes it to
    the open tracker tabs as an SSE "hotkey" event (js/sync.js hands it here).
    A Stream Deck or any tool on this PC can send the same request.
-     found  mark the current task done (the pinned marker – or the nearest
-            unfound of the pinned type – a mission or a checklist entry)
-     undo   undo the last found/not-found change
+     found      mark the current task done (the marker you are looking at, the
+                pinned marker or the nearest unfound of the pinned type, a
+                mission or a checklist entry)
+     foundnext  found, then fly to the nearest one left of that type
+     next       fly to the nearest one left of the current type (like J)
+     undo       undo the last found / not-found change
+     route      start a route through the current type, or stop the route
+     hide       hide / show found markers (like H)
+     areas      area completion % on the map (like A)
+     page-map | page-dashboard | page-checklist | page-platinum |
+     page-missing | page-overlay | page-play   switch page
    ========================================================================== */
 App.Hotkeys = (function () {
   var U = App.util, D = App.Data, S = App.Store, F = App.Focus;
@@ -31,7 +39,9 @@ App.Hotkeys = (function () {
     if (!f) return 'No current task – pin one first';
     var subId = f.kind === 'sub' ? f.id : f.kind === 'req' ? (reqById(f.id) || {}).sub : null;
     if (subId) {
-      var it = f.kind === 'sub' && f.itemId && D.get(f.itemId);
+      /* the marker open in the panel wins, so "next" then "found" ticks off what you see */
+      var selId = App.UI && App.UI.selected && App.UI.selected(), sel = selId && D.get(selId);
+      var it = sel && sel.subcategory === subId && !S.isFound(sel.id) ? sel : f.kind === 'sub' && f.itemId && D.get(f.itemId);
       if (!it || S.isFound(it.id)) it = nearestUnfound(subId);
       if (!it) return 'Every ' + ((D.sub(subId) || {}).name || 'marker') + ' is already ' + D.verb(subId).lower;
       S.setFound(it.id, true);
@@ -54,6 +64,30 @@ App.Hotkeys = (function () {
     App.Activity.undo(i); return null;
   }
 
+  function curSub() {
+    var selId = App.UI.selected && App.UI.selected(), sel = selId && D.get(selId);
+    if (sel) return sel.subcategory;
+    var f = F.get(); if (!f) return null;
+    return f.kind === 'sub' ? f.id : f.kind === 'req' ? (reqById(f.id) || {}).sub : null;
+  }
+  function toMap() { if (App.UI.view() !== 'map') location.hash = '#map'; }
+  function next() {
+    if (!curSub()) return 'No current task – pin one first';
+    toMap(); setTimeout(function () { App.UI.next(); }, App.UI.view() === 'map' ? 0 : 120); return null;
+  }
+  function foundNext() { var m = found(); if (m) return m; setTimeout(next, 60); return null; }
+  function route() {
+    var R = App.Route; if (!R) return null;
+    if (R.active()) { R.clear(); return 'Route stopped'; }
+    var sub = curSub(); if (!sub) return 'No current task – pin one first';
+    toMap(); setTimeout(function () { R.start(sub); }, 120); return null;
+  }
+  function hide() { toMap(); var on = App.UI.status() === 'todo'; App.UI.setStatus(on ? 'all' : 'todo'); return on ? 'Showing found markers' : 'Hiding found markers'; }
+  function areas() { if (!App.AreaView || !App.AreaView.togglePct) return null; toMap(); App.AreaView.togglePct(); return null; }
+  var ACT = {
+    found: found, foundnext: foundNext, next: next, undo: undo, route: route, hide: hide, areas: areas
+  };
+
   function run(ev) {
     if (!ev || !ev.action) return;
     /* several tabs open: only one acts. The visible tab gets a head start. */
@@ -61,12 +95,13 @@ App.Hotkeys = (function () {
       var key = 'gta6tracker.lastHotkey', id = String(ev.id || '');
       try { if (localStorage.getItem(key) === id) return; localStorage.setItem(key, id); } catch (e) {}
       var msg;
-      if (ev.action === 'found') msg = found();
-      else if (ev.action === 'undo') msg = undo();
+      var a = String(ev.action);
+      if (ACT[a]) msg = ACT[a]();
+      else if (/^page-[a-z]+$/.test(a)) { location.hash = '#' + a.slice(5); return; }
       else return;
       if (msg) U.toast(msg);
     }, document.hidden ? 250 : 0);
   }
 
-  return { run: run, found: found, undo: undo };
+  return { run: run, found: found, undo: undo, actions: ACT };
 })();
