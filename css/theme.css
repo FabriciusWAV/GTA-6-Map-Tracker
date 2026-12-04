@@ -753,3 +753,17 @@ body:has(.sb-open:not([hidden])) .rt-box { top: 54px; }
 #statusSeg button b { font-size: 11px; margin: 0; }
 .av-subs { max-height: 170px; }
 .av-list { max-height: 200px; }
+
+/* ---- QoL: panel shortcuts, personal note, copy buttons ---- */
+.pn-mini { display: flex; gap: 6px; margin-top: 6px; }
+.pn-mini:empty { display: none; }
+.pn-mini button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; border-radius: 6px;
+  background: transparent; color: var(--muted); border: 1px solid var(--line); font: 500 12px var(--font); }
+.pn-mini button:hover { color: var(--text); border-color: var(--line2); background: var(--bg3); }
+.pn-mini kbd { font: 500 10px var(--font); color: var(--dim); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; }
+.pn-note { width: 100%; box-sizing: border-box; resize: vertical; min-height: 38px; padding: 7px 9px; border-radius: 6px;
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); font: 400 12.5px/1.4 var(--font); }
+.pn-note:focus { outline: none; border-color: var(--accent); }
+.pn-note::placeholder { color: var(--dim); }
+.pn-coords { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+.pn-coords:hover { color: var(--text); }

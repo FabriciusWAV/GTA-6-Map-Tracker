@@ -26,6 +26,17 @@
 
   var selected = null, view = 'map';
 
+  /* ---------------- personal notes per marker (backed up with the rest) ---------------- */
+  var LS_NOTES = 'gta6tracker.notes.v1';
+  function notes() { var o = U.lsGet(LS_NOTES, {}); return o && typeof o === 'object' ? o : {}; }
+  function noteOf(id) { return notes()[id] || ''; }
+  function setNote(id, text) {
+    var o = notes(); text = String(text || '').slice(0, 2000);
+    if (text.trim()) o[id] = text; else delete o[id];
+    U.lsSet(LS_NOTES, o); if (App.Backup) App.Backup.schedule();
+  }
+  function itemLink(id) { return location.origin + location.pathname + '#map/' + encodeURIComponent(id); }
+
   /* "Needed": a type is finished when its 100% target is met AND no trophy still needs more of it.
      Types that count for nothing (points of interest, landmarks) are finished too. */
   var metCache = null;
@@ -184,6 +195,9 @@
   function renderPanel() {
     var p = $('#panel'), it = selected && D.get(selected);
     if (!it) { p.hidden = true; return; }
+    var ae = document.activeElement, keepNote = ae && ae.id === 'pNote' && p.dataset.item === it.id ? [ae.selectionStart, ae.selectionEnd] : null;
+    if (keepNote) setNote(it.id, ae.value);
+    p.dataset.item = it.id;
     var cat = D.cat(it.category), sub = D.sub(it.subcategory), f = S.isFound(it.id), img = U.safeUrl(it.image, true);
     var srcUrl = it.source && /^https?:\/\//i.test(it.source.url) ? it.source.url : '';
     var tracked = D.tracked(it.subcategory), sp = D.subProgress(sub.id), req = reqForSub(sub.id);
@@ -203,6 +217,10 @@
           (tracked ? '<span class="badge ' + (f ? 'is-found' : 'is-todo') + '">' + (f ? 'Found ' + U.timeAgo(S.foundAt(it.id)) : 'Not found') + '</span>' : '') +
         '</div>' +
         (tracked ? '<button class="btn-found' + (f ? ' is-found' : '') + '" id="pFound">' + App.Icons.svg('check') + '<span>' + (f ? 'Found' : 'Mark as Found') + '</span>' + (f ? '<small>Undo</small>' : '<kbd>F</kbd>') + '</button>' +
+          '<div class="pn-mini">' +
+            (!f ? '<button id="pFoundNext" title="Mark found and fly to the nearest unfound of this type (Shift+F)">Found &amp; next <kbd>⇧F</kbd></button>' : '') +
+            (sp.found < sp.mapped ? '<button id="pNext" title="Fly to the nearest unfound ' + U.esc(sub.name) + ' (J)">Next unfound <kbd>J</kbd></button>' : '') +
+          '</div>' +
           '<div class="pn-prog"><span>' + U.esc(sub.name) + '</span><b>' + sp.found + ' / ' + (sp.total || sp.mapped) + '</b>' + (req ? '<small>' + req.target + ' needed for 100%</small>' : '') +
           '<div class="bar"><i style="width:' + U.pct(sp.found, sp.total || sp.mapped) + '%"></i></div></div>' +
           (sp.found < sp.mapped ? '<button class="pn-route" data-route-sub="' + U.esc(sub.id) + '" data-route-from="' + U.esc(it.id) + '" title="Plan a route through the nearest markers you have not found yet">' +
@@ -211,13 +229,23 @@
         (it.location ? '<h3>Location</h3><p>' + U.esc(it.location) + '</p>' : '') +
         (it.description && !it.approx ? '<h3>Description</h3><p>' + U.esc(it.description) + '</p>' : '') +
         (it.hints.length ? '<h3>Hints</h3><ul class="hints">' + it.hints.map(function (h) { return '<li>' + U.esc(h) + '</li>'; }).join('') + '</ul>' : '') +
+        '<h3>My note</h3><textarea class="pn-note" id="pNote" rows="2" maxlength="2000" placeholder="e.g. needs a boat · come back at night">' + U.esc(noteOf(it.id)) + '</textarea>' +
         (it.wiki ? '<p class="meta"><a href="' + U.esc(it.wiki) + '" target="_blank" rel="noopener noreferrer">IGN guide for this location ↗</a></p>' : '') +
         '<p class="meta">' + (it.source ? 'Source: ' + (srcUrl ? '<a href="' + U.esc(srcUrl) + '" target="_blank" rel="noopener noreferrer">' + U.esc(it.source.label || srcUrl) + '</a>' : U.esc(it.source.label)) + '<br>' : '') +
-          'X ' + it.world.x + ' · Y ' + it.world.y + ' m · <code>' + U.esc(it.id) + '</code></p>' +
+          '<button class="pn-coords" id="pCoords" title="Copy coordinates">X ' + it.world.x + ' · Y ' + it.world.y + ' m</button> · <code>' + U.esc(it.id) + '</code>' +
+          ' · <button class="pn-coords" id="pLink" title="Copy a link that opens this marker">Copy link</button></p>' +
         (it.origin === 'user' ? '<div class="panel-actions"><button id="pEdit">Edit</button><button id="pDelete" class="danger">Delete</button></div>' : '') +
       '</div>';
     $('#pClose').onclick = function () { select(null); };
     if ($('#pFound')) $('#pFound').onclick = function () { S.toggle(it.id); };
+    if ($('#pFoundNext')) $('#pFoundNext').onclick = function () { foundAndNext(); };
+    if ($('#pNext')) $('#pNext').onclick = function () { jumpNext(); };
+    $('#pCoords').onclick = function () { U.copy(it.world.x + ', ' + it.world.y, 'Copied coordinates'); };
+    $('#pLink').onclick = function () { U.copy(itemLink(it.id), 'Copied link'); };
+    var nt = $('#pNote'), ntTimer = null;
+    nt.addEventListener('input', function () { clearTimeout(ntTimer); ntTimer = setTimeout(function () { setNote(it.id, nt.value); }, 400); });
+    nt.addEventListener('blur', function () { clearTimeout(ntTimer); setNote(it.id, nt.value); });
+    if (keepNote) { nt.focus(); nt.setSelectionRange(keepNote[0], keepNote[1]); }
     App.Gallery.mount($('#pGal'), it);
     if ($('#pEdit')) $('#pEdit').onclick = function () { openEditor(it); };
     if ($('#pDelete')) $('#pDelete').onclick = function () {
@@ -228,6 +256,7 @@
   function select(id, fly) {
     selected = id;
     renderPanel();
+    if (view === 'map' && history.replaceState) history.replaceState(null, '', id ? '#map/' + encodeURIComponent(id) : '#map');
     var wide = window.innerWidth >= 820;
     M.setPadding({ right: id && wide ? $('#panel').offsetWidth + 12 : 0, bottom: id && !wide ? $('#panel').offsetHeight + 8 : 0 });
     M.select(id, fly);
@@ -236,10 +265,11 @@
   /* Bring an item into view from anywhere (search, checklist, dashboard). */
   function reveal(id) {
     var it = D.get(id); if (!it) return;
+    if (view !== 'map') { location.hash = '#map/' + encodeURIComponent(id); return; }   // route() reveals it once the map tab is shown
     if (!F.subs.has(it.subcategory)) F.subs.add(it.subcategory);
     if (!passStatus(it)) F.status = 'all';
     saveF(); renderStatus(); renderTree(); renderMap();
-    if (view !== 'map') location.hash = '#map';
+    if (view !== 'map') location.hash = '#map/' + encodeURIComponent(id);
     setTimeout(function () { M.invalidate(); select(id, true); }, 30);
   }
   function frameSub(subId) {
@@ -248,15 +278,65 @@
     setTimeout(function () { M.invalidate(); frameBy(function (i) { return i.subcategory === subId; }, D.sub(subId).name); }, 30);
   }
 
+  /* ---------------- next unfound (J) / back (K) / found & next (Shift+F) ---------------- */
+  var backStack = [];
+  function currentSub() {
+    var it = selected && D.get(selected); if (it) return it.subcategory;
+    var f = App.Focus.get(); return f && f.kind === 'sub' ? f.id : null;
+  }
+  function nearestUnfound(subId, from, skip, skipPassed) {
+    var best = null, bd = Infinity;
+    D.items().forEach(function (i) {
+      if (i.subcategory !== subId || i.id === skip || S.isFound(i.id) || !D.shown(i.subcategory) || (skipPassed && backStack.indexOf(i.id) >= 0)) return;
+      var dx = i.world.x - from.x, dy = i.world.y - from.y, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+  function jumpNext() {
+    var sub = currentSub();
+    if (!sub) { U.toast('Select a marker (or pin a type as current task) first'); return; }
+    var cur = selected && D.get(selected), from = cur ? cur.world : M.fromLL(M.leaflet().getCenter());
+    /* markers you already passed with J are skipped, so J keeps moving forward instead of bouncing back */
+    var nx = nearestUnfound(sub, from, selected, true) || nearestUnfound(sub, from, selected, false);
+    if (!nx) { U.toast('No unfound ' + D.sub(sub).name + ' left 🎉'); return; }
+    if (selected) { backStack.push(selected); if (backStack.length > 50) backStack.shift(); }
+    reveal(nx.id);
+  }
+  function jumpBack() {
+    while (backStack.length) { var id = backStack.pop(); if (D.get(id)) { reveal(id); return; } }
+    U.toast('Nothing to go back to');
+  }
+  function foundAndNext() {
+    if (!selected) return;
+    if (!S.isFound(selected)) S.setFound(selected, true);
+    jumpNext();
+  }
+
+  /* ---------------- undo history (Ctrl+Z) for found / not found ---------------- */
+  var undoStack = [], undoing = false;
+  S.subscribe(function (ch) {
+    if (ch.type !== 'found' || undoing) return;
+    undoStack.push({ id: ch.id, value: ch.value }); if (undoStack.length > 50) undoStack.shift();
+  });
+  function undoLast() {
+    var u = undoStack.pop();
+    if (!u) { U.toast('Nothing to undo'); return; }
+    undoing = true; S.setFound(u.id, !u.value); undoing = false;
+    var it = D.get(u.id);
+    U.toast('Undone: ' + (u.value ? 'found' : 'not found') + (it ? ' – ' + it.name : '') + (undoStack.length ? ' (' + undoStack.length + ' more)' : ''));
+  }
+
   /* ---------------- search ---------------- */
   var sInput = $('#search'), sRes = $('#searchResults');
   sInput.addEventListener('input', function () {
     var q = sInput.value.trim().toLowerCase();
     if (!q) { sRes.hidden = true; return; }
+    var nts = notes();
     var hits = D.items().filter(function (i) {
       if (!D.shown(i.subcategory)) return false;
       var s = D.sub(i.subcategory);
-      return (i.name + ' ' + i.location + ' ' + i.description + ' ' + s.name + ' ' + i.id).toLowerCase().indexOf(q) >= 0;
+      return (i.name + ' ' + i.location + ' ' + i.description + ' ' + s.name + ' ' + i.id + ' ' + (nts[i.id] || '')).toLowerCase().indexOf(q) >= 0;
     }).slice(0, 30);
     sRes.hidden = false;
     sRes.innerHTML = hits.length ? hits.map(function (i) {
@@ -387,8 +467,11 @@
 
   var VIEWS = ['map', 'dashboard', 'checklist', 'platinum', 'missing', 'overlay'];
   function route() {
-    var v = location.hash.slice(1) || 'map';
+    var h = location.hash.slice(1) || 'map', slash = h.indexOf('/');
+    var v = slash >= 0 ? h.slice(0, slash) : h, link = null;
+    if (slash >= 0) { try { link = decodeURIComponent(h.slice(slash + 1)); } catch (e) { link = null; } }
     view = VIEWS.indexOf(v) >= 0 ? v : 'map';
+    if (view === 'map' && link && link !== selected && D.get(link)) setTimeout(function () { reveal(link); }, 0);
     VIEWS.forEach(function (n) { $('#view-' + n).hidden = n !== view; });
     document.querySelectorAll('#tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.view === view); });
     document.body.dataset.view = view;
@@ -404,9 +487,17 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.target.matches('input, textarea, select') || dlg.open || e.defaultPrevented) return;
+    /* Alt+1…6: switch tab (from any tab) */
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); var to = VIEWS[+e.code.slice(5) - 1]; location.hash = '#' + to + (to === 'map' && selected ? '/' + encodeURIComponent(selected) : ''); return; }
+    if (e.altKey) return;
+    var quick = document.body.classList.contains('quick-on');
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !quick) { e.preventDefault(); undoLast(); return; }
     if (e.key === 'Escape') { if (M.isAddMode()) M.setAddMode(false); else select(null); }
-    if (view !== 'map') return;
+    if (view !== 'map' || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'F' && e.shiftKey && selected) { foundAndNext(); return; }
     if ((e.key === 'f' || e.key === 'F') && selected) S.toggle(selected);
+    if (e.key === 'j' || e.key === 'J') jumpNext();
+    if (e.key === 'k' || e.key === 'K') jumpBack();
     if (e.key === 'h' || e.key === 'H') setStatus(F.status === 'todo' ? 'all' : 'todo');
     if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey) setStatus(F.status === 'need' ? 'all' : 'need');
     if (e.key === '/') { e.preventDefault(); sInput.focus(); }
@@ -417,7 +508,7 @@
     if (selected && !D.get(selected)) selected = null;
     renderTree(); renderMap(); renderPanel(); renderPill(); renderStatus(); renderDataErrors(); renderPage();
   }
-  App.Images.subscribe(function (id) { if (id === selected) renderPanel(); });
+  App.Images.subscribe(function (id) { if (id === selected || id == null) renderPanel(); });
 
   /* current task (OBS overlay) – indicator under the title + re-render pins */
   function renderFocusBar() {
@@ -441,11 +532,14 @@
   if (App.PSN) App.PSN.subscribe(function () { renderTree(); renderPill(); renderPage(); renderFocusBar(); });
   renderFocusBar();
   /* "Found: X – Undo" after marking a map marker (one click to fix a mis-click) */
-  var undoing = false;
   S.subscribe(function (ch) {
     if (ch.type !== 'found' || undoing) return;
     var it = D.get(ch.id); if (!it) return;
-    U.toast((ch.value ? 'Found: ' : 'Not found: ') + it.name, { label: 'Undo', fn: function () { undoing = true; S.setFound(ch.id, !ch.value); undoing = false; } }, 6000);
+    U.toast((ch.value ? 'Found: ' : 'Not found: ') + it.name + '  (Ctrl+Z)', { label: 'Undo', fn: function () {
+      var last = undoStack[undoStack.length - 1];
+      if (last && last.id === ch.id && last.value === ch.value) undoStack.pop();
+      undoing = true; S.setFound(ch.id, !ch.value); undoing = false;
+    } }, 6000);
   });
   S.subscribe(function (ch) {
     renderTree(); renderPill(); renderStatus(); renderPanel(); renderPage();
@@ -456,6 +550,7 @@
   M.init($('#map'), {
     onSelect: function (id) { select(id, false); },
     onPick: function (c) { openEditor(null, c); },
+    onContext: function (c) { if (!M.isAddMode()) U.copy(c.x + ', ' + c.y, 'Copied coordinates'); },
     onCursor: function (c, z) { $('#cursorCoords').textContent = 'X ' + c.x + ' m  Y ' + c.y + ' m  ·  Z' + z.toFixed(2); },
     onLayer: function (name) { document.querySelectorAll('#layerSwitch button').forEach(function (b) { b.classList.toggle('on', b.dataset.layer === name); }); },
     onAddMode: function (on) { $('#mapHint').hidden = !on; $('#addMode').classList.toggle('on', on); },
@@ -476,7 +571,7 @@
     view: function () { return view; },
     showSub: function (subId) { if (!F.subs.has(subId)) { F.subs.add(subId); saveF(); renderTree(); renderMap(); } },
     status: function () { return F.status; },
-    select: select, reveal: reveal, openEditor: openEditor
+    select: select, reveal: reveal, openEditor: openEditor, next: jumpNext, note: noteOf
   };
 
   renderAll();

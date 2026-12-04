@@ -64,6 +64,18 @@ App.util = (function () {
       toastTimer = setTimeout(function () { el.classList.remove('show'); }, ms || (action ? 6000 : 2600));
     },
 
+    /* copy text to the clipboard (falls back to execCommand on plain-http LAN addresses) */
+    copy: function (text, msg) {
+      function old() {
+        var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+        t.remove(); return ok;
+      }
+      var done = function (ok) { App.util.toast(ok ? (msg || 'Copied') + ': ' + text : 'Could not copy – ' + text, null, 3200); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(old()); });
+      else done(old());
+    },
+
     timeAgo: function (ts) {
       var s = Math.round((Date.now() - ts) / 1000);
       if (s < 60) return 'just now';

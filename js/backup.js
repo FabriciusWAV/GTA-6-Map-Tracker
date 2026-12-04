@@ -6,14 +6,14 @@
      restores the latest backup automatically.
    - Data & map tools ▸ Backup lists daily snapshots to restore by hand.
    Backed up: progress (found, trophies, counters), your own markers, your
-   screenshot notes, quick-mode and filter settings. Uploaded image FILES stay
-   in the browser (IndexedDB) and are not included.
+   screenshot notes, quick-mode and filter settings. Uploaded image FILES are
+   copied to data/backups/images by App.Images (js/gallery.js).
    ========================================================================== */
 (function () {
   var U = App.util, S = App.Store, D = App.Data;
   if (location.protocol.indexOf('http') !== 0) return;
   var KEYS = { progress: 'gta6tracker.progress.v1', focus: 'gta6tracker.focus.v1', userMarkers: 'gta6tracker.userMarkers.v1', images: 'gta6tracker.images.v1',
-    quick: 'gta6tracker.quick.v1', filters: 'gta6tracker.filters.v1',
+    quick: 'gta6tracker.quick.v1', filters: 'gta6tracker.filters.v1', notes: 'gta6tracker.notes.v1',
     overlays: 'gta6tracker.overlays.v1', psnMap: 'gta6tracker.psnMap.v1', overlayMaker: 'gta6tracker.overlayMaker.v1' };
   var timer = null, available = true, lastSaved = null;
   var $ = function (s) { return document.querySelector(s); };

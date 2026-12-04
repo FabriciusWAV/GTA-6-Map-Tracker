@@ -130,6 +130,31 @@ function api(req, res, rel) {
     res.writeHead(200, json).end(JSON.stringify(files.map((f) => ({ file: f, url: 'data/backups/' + f, size: fs.statSync(path.join(BACKUP_DIR, f)).size }))));
     return true;
   }
+  /* ---------- uploaded screenshots (IndexedDB blobs in the browser) ----------
+     GET    /api/backup/images            names already on the server
+     PUT    /api/backup/image/<name>      body = JPEG, name = img_<id>.jpg | thumb_<id>.jpg
+     DELETE /api/backup/image/<name>
+     Files: data/backups/images/<name>, read back as plain static files. */
+  if (rel === '/api/backup/images' && req.method === 'GET') {
+    let files = []; try { files = fs.readdirSync(IMG_DIR).filter((f) => IMG_NAME.test(f)); } catch {}
+    res.writeHead(200, json).end(JSON.stringify(files)); return true;
+  }
+  const im = rel.match(/^\/api\/backup\/image\/([^/]+)$/);
+  if (im && (req.method === 'PUT' || req.method === 'DELETE')) {
+    if (!sameOrigin(req) || !IMG_NAME.test(im[1])) { res.writeHead(403, json).end('{"error":"origin"}'); return true; }
+    const file = path.join(IMG_DIR, im[1]);
+    if (req.method === 'DELETE') { fs.rmSync(file, { force: true }); res.writeHead(204).end(); return true; }
+    if (!/^image\/jpeg/.test(req.headers['content-type'] || '')) { res.writeHead(415, json).end('{"error":"type"}'); return true; }
+    const chunks = []; let size = 0, tooBig = false;
+    req.on('data', (c) => { size += c.length; if (size > 12e6) { tooBig = true; req.destroy(); } else chunks.push(c); });
+    req.on('end', () => {
+      if (tooBig) return;
+      fs.mkdirSync(IMG_DIR, { recursive: true });
+      fs.writeFileSync(file, Buffer.concat(chunks));
+      res.writeHead(204).end();
+    });
+    return true;
+  }
   if (rel === '/api/backup' && req.method === 'PUT') {
     if (!sameOrigin(req)) { res.writeHead(403, json).end('{"error":"origin"}'); return true; }
     let body = '';
@@ -163,6 +188,8 @@ function api(req, res, rel) {
   return false;
 }
 const BACKUP_DIR = path.join(ROOT, 'data', 'backups');
+const IMG_DIR = path.join(BACKUP_DIR, 'images');
+const IMG_NAME = /^(img|thumb)_[a-z0-9]{4,40}\.jpg$/;
 
 /* same rules as App.Store.merge in js/store.js */
 function mergeProgress(a, b) {

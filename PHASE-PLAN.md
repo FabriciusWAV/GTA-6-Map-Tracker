@@ -6,27 +6,27 @@ Størrelse: **S** = under en time · **M** = et par timer · **L** = en dag elle
 
 ---
 
-## Fase 0 – Oprydning og sikkerhedsnet (gør først)
+## Fase 0 – Oprydning og sikkerhedsnet ✅ færdig 4. dec 2026
 
 | # | Ændring | Hvorfor | Str. |
 |---|---|---|---|
-| 0.1 | `.env.txt` ligger ved siden af `.env` og er **ikke** i `.gitignore`. Slet den eller tilføj den til `.gitignore`, og tjek at `scripts/serve.mjs` aldrig serverer den | Kan indeholde PSN-tokenet | S |
+| 0.1 | `.env.txt` er nu i `.gitignore` (serveren afviser allerede dotfiler). Filen findes stadig – slet den selv, hvis du ikke bruger den | Kan indeholde PSN-tokenet | S |
 | 0.2 | `git init` + første commit (med den nuværende `.gitignore`) | Ingen historik i dag – én dårlig ændring kan ikke rulles tilbage | S |
 | 0.3 | Hent Leaflet, MarkerCluster og fonte lokalt (`vendor/`) i stedet for CDN, og lad `sw.js` cache dem | Kortet virker så også offline / uden net på LAN | S |
 | 0.4 | Uploadede billeder (IndexedDB) med i backup – fx som separat `data/backups/images/`-mappe | I dag går de tabt ved ryddet browserdata | M |
 
-## Fase 1 – Hurtige QoL-gevinster på kortet
+## Fase 1 – Hurtige QoL-gevinster på kortet ✅ færdig 4. dec 2026
 
 | # | Ændring | Hvorfor | Str. |
 |---|---|---|---|
 | 1.1 | **Husk kortposition** (centrum + zoom) mellem besøg | Man starter altid forfra på hele Leonida | S |
 | 1.2 | **Dybe links**: `#map/<marker-id>` åbner markøren; knap "Kopiér link" i panelet | Del/gem et bestemt sted, også til telefonen | S |
 | 1.3 | **Næste/forrige ufundne af samme type**: `J` / `K` flyver dertil og åbner panelet | Hurtigere end at finde den næste i ruteplanen eller listen | S |
-| 1.4 | `F` markerer fundet **og** hopper (valgfrit) videre til næste nærmeste | Én tast pr. flamingo i stedet for tre klik | S |
+| 1.4 | `Shift+F` / *Found & next* markerer fundet og hopper videre til næste nærmeste | Én tast pr. flamingo i stedet for tre klik | S |
 | 1.5 | **Fortryd-historik**: `Ctrl+Z` på kortet fortryder sidste "found/not found" (flere trin), ikke kun den korte toast | Fejlklik opdages ofte for sent | S |
 | 1.6 | **Personlig note pr. markør** (fritekst, gemt + backet op) | Fx "kræver båd", "kom tilbage om natten" | S |
 | 1.7 | Fanegenveje: `Alt+1…6` til Map / Dashboard / Checklist / Platinum / Missing / OBS. Tilføj dem i `?`-listen | Hurtig navigation uden mus | S |
-| 1.8 | Kopiér koordinater (X/Y) ved klik på cursor-udlæsningen | Nyttigt til egne markører og fejlrapporter | S |
+| 1.8 | Kopiér koordinater (X/Y): højreklik på kortet, eller klik på X/Y i panelet | Nyttigt til egne markører og fejlrapporter | S |
 
 ## Fase 2 – Lister, søgning og overblik
 

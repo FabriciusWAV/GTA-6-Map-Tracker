@@ -66,7 +66,44 @@ App.Images = (function () {
     })).then(function (l) { return l.filter(function (r) { return r.url; }); });
   }
 
+  /* ---- server copy of uploaded files (data/backups/images, needs scripts/serve.mjs) ---- */
+  var srv = location.protocol.indexOf('http') === 0;
+  function fname(key) { return key.replace(':', '_') + '.jpg'; }
+  function upload(key, blob) {
+    if (!srv || !blob) return Promise.resolve();
+    return fetch('api/backup/image/' + fname(key), { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob })
+      .then(function (r) { if (!r.ok) throw new Error('upload ' + r.status); });
+  }
+  /* both directions: files only this browser has go up, files only the server has come down */
+  function syncFiles() {
+    if (!srv) return Promise.resolve();
+    var keys = [];
+    Object.keys(all()).forEach(function (m) { (all()[m] || []).forEach(function (r) { if (r.blob) keys.push('img:' + r.id, 'thumb:' + r.id); }); });
+    if (!keys.length) return Promise.resolve();
+    return fetch('api/backup/images', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (have) {
+      if (!have) return;
+      var onSrv = new Set(have), up = 0, down = 0;
+      return keys.reduce(function (p, key) {
+        return p.then(function () {
+          return kv('readonly', function (s) { return s.get(key); }).then(function (b) {
+            if (b && !onSrv.has(fname(key))) { up++; return upload(key, b); }
+            if (!b && onSrv.has(fname(key))) {
+              return fetch('data/backups/images/' + fname(key)).then(function (r) { return r.ok ? r.blob() : null; }).then(function (nb) {
+                if (nb) { down++; return kv('readwrite', function (s) { return s.put(nb, key); }); }
+              });
+            }
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        if (down) { urlCache = {}; emit(null); }
+        if (up || down) console.info('[images] backup sync: ' + up + ' up, ' + down + ' down');
+      });
+    }).catch(function (e) { console.warn('[images] backup sync failed', e); });
+  }
+  if (srv) setTimeout(syncFiles, 2500);
+
   return {
+    syncFiles: syncFiles,
     /* all images for a marker, in display order */
     forItem: function (item) {
       var base = (item.images || []).slice();
@@ -85,9 +122,12 @@ App.Images = (function () {
     addFile: function (markerId, file, rec) {
       if (!file || !/^image\//.test(file.type)) return Promise.reject(new Error('Choose an image file'));
       var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      var blobs;
       return Promise.all([shrink(file, 2560, 0.88), shrink(file, 480, 0.8)]).then(function (b) {
+        blobs = b;
         return kv('readwrite', function (s) { s.put(b[0], 'img:' + id); return s.put(b[1], 'thumb:' + id); });
       }).then(function () {
+        Promise.all([upload('img:' + id, blobs[0]), upload('thumb:' + id, blobs[1])]).catch(function () {});
         var o = all(); (o[markerId] = o[markerId] || []).unshift({ id: id, blob: true, caption: rec.caption || '',
           imageSource: rec.imageSource || 'Own screenshot', imageAttribution: rec.imageAttribution || '', verificationStatus: rec.verificationStatus || 'verified' });
         U.lsSet(LS, o); emit(markerId);
@@ -97,7 +137,10 @@ App.Images = (function () {
       var o = all(), l = o[markerId] || [], r = l.filter(function (x) { return x.id === imgId; })[0];
       o[markerId] = l.filter(function (x) { return x.id !== imgId; }); if (!o[markerId].length) delete o[markerId];
       U.lsSet(LS, o);
-      if (r && r.blob) kv('readwrite', function (s) { s.delete('img:' + imgId); return s.delete('thumb:' + imgId); }).catch(function () {});
+      if (r && r.blob) {
+        kv('readwrite', function (s) { s.delete('img:' + imgId); return s.delete('thumb:' + imgId); }).catch(function () {});
+        if (srv) ['img_', 'thumb_'].forEach(function (p) { fetch('api/backup/image/' + p + imgId + '.jpg', { method: 'DELETE' }).catch(function () {}); });
+      }
       emit(markerId);
     },
     subscribe: function (f) { subs.add(f); return function () { subs.delete(f); }; }

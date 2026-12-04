@@ -22,7 +22,7 @@ The page must be served over http(s), not opened as `file://`. The service worke
 
 When the site is served by `scripts/serve.mjs`, every change is backed up to `data/backups/latest.json` 1.5 seconds later. The server also keeps one snapshot per day, and the last 30 are kept.
 
-The backup includes your progress, your own markers, your screenshot notes, and your Quick mode and filter settings. Uploaded image files stay in the browser and are **not** included.
+The backup includes your progress, your own markers, your personal marker notes, your screenshot notes, and your Quick mode and filter settings. Uploaded screenshot files are copied to `data/backups/images/` and come back automatically in a new browser.
 
 If the map opens with empty progress (for example after clearing browser data, or in a new browser), it restores the latest backup automatically. Under *Data & map tools ▸ Restore a daily server backup…* you can pick an older daily snapshot to restore.
 
@@ -32,7 +32,11 @@ Above the map index: **All**, **To do** (not found), **Found** and **Needed**. *
 
 After you mark a marker found (or not found), a message with **Undo** shows for a few seconds.
 
-Press **?** (or the ? button in the top bar) for all keyboard shortcuts: `/` search, `F` found, `H` to do, `N` needed, `Q` quick map mode and more.
+Press **?** (or the ? button in the top bar) for all keyboard shortcuts: `/` search, `F` found, `Shift+F` found & next, `J` next unfound of the same type, `K` back, `Ctrl+Z` undo (several steps), `H` to do, `N` needed, `Q` quick map mode, `Alt+1…6` switch tab and more.
+
+The map reopens where you left it. Every marker has its own link (`#map/<marker-id>`, *Copy link* in the panel) and a **My note** field; notes are searchable and backed up. Right-click the map to copy the coordinates under the cursor.
+
+Leaflet and the fonts are stored in `vendor/`, and the service worker keeps a copy of the app, so the tracker opens without internet.
 
 ## What's missing
 

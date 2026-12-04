@@ -20,7 +20,7 @@ App.Map = (function () {
     0: [0, 2, 0, 3], 1: [1, 5, 1, 6], 2: [2, 10, 2, 12], 3: [4, 20, 4, 25],
     4: [8, 41, 8, 51], 5: [17, 83, 17, 103], 6: [34, 167, 34, 206]
   };
-  var LS_LAYER = 'gta6tracker.layer.v1';
+  var LS_LAYER = 'gta6tracker.layer.v1', LS_VIEW = 'gta6tracker.view.v1';
 
   var map, cluster, base = null, layerName = U.lsGet(LS_LAYER, 'tiles') === 'poster' ? 'poster' : 'tiles';
   var markers = new Map(), selectedId = null, addMode = false, handlers = {}, lastItems = [];
@@ -143,6 +143,18 @@ App.Map = (function () {
     L.control.zoom({ position: 'topright' }).addTo(map);
     L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
     map.fitBounds(CONTENT, fitOpts());               // cluster layer needs a view before markers are added
+    /* reopen where you left off (centre + zoom) */
+    var sv = U.lsGet(LS_VIEW, null);
+    if (sv && isFinite(sv.lat) && isFinite(sv.lng) && isFinite(sv.z) && CONTENT.pad(0.25).contains([sv.lat, sv.lng])) {
+      map.setView([sv.lat, sv.lng], Math.max(-1, Math.min(7, sv.z)), { animate: false });
+      touched = true;
+    }
+    var viewTimer = null;
+    map.on('moveend', function () {
+      if (!touched) return;
+      clearTimeout(viewTimer);
+      viewTimer = setTimeout(function () { var c = map.getCenter(); U.lsSet(LS_VIEW, { lat: +c.lat.toFixed(4), lng: +c.lng.toFixed(4), z: map.getZoom() }); }, 400);
+    });
     cluster = L.markerClusterGroup({
       showCoverageOnHover: false, maxClusterRadius: 46, disableClusteringAtZoom: 5,   // must be an integer (markercluster grid levels)
       spiderfyOnMaxZoom: true, chunkedLoading: true, iconCreateFunction: clusterIcon
@@ -153,6 +165,7 @@ App.Map = (function () {
       if (addMode && handlers.onPick) { var c = fromLL(e.latlng); setAddMode(false); handlers.onPick(c); }
     });
     map.on('mousemove', function (e) { handlers.onCursor && handlers.onCursor(fromLL(e.latlng), map.getZoom()); });
+    map.on('contextmenu', function (e) { handlers.onContext && handlers.onContext(fromLL(e.latlng)); });
     ['wheel', 'mousedown', 'touchstart'].forEach(function (ev) {
       el.addEventListener(ev, function () { touched = true; }, { passive: true });
     });
