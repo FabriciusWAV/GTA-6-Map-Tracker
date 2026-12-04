@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>VI Map Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.min.css">
   <link rel="stylesheet" href="vendor/leaflet/MarkerCluster.css">
   <link rel="stylesheet" href="vendor/fonts/fonts.css">
@@ -20,6 +25,7 @@
       <a href="#platinum" data-view="platinum">Platinum</a>
       <a href="#missing" data-view="missing">What's missing</a>
       <a href="#overlay" data-view="overlay" class="tab-obs"><span class="rec-dot" aria-hidden="true"></span>OBS Overlay</a>
+      <a href="#play" data-view="play" title="Compact view for your phone while you play (Alt+7)">Play</a>
     </nav>
     <div class="overall" id="overallPill"></div>
   </header>
@@ -66,6 +72,9 @@
           <button id="backupRestore">Restore a daily server backup…</button>
           <button id="progressExport">Download backup file</button>
           <button id="progressImport">Restore progress…</button>
+          <button id="phoneBtn">📱 Open on your phone (QR code)…</button>
+          <label class="switch"><input type="checkbox" id="notifySound"> Sound when a PlayStation trophy pops</label>
+          <label class="switch"><input type="checkbox" id="notifyDesktop"> Desktop notification for new trophies</label>
           <label class="switch"><input type="checkbox" id="sheetToggle"> Use icon sheet (Rockstar artwork, private use)</label>
           <p class="muted small" id="dataErrors"></p>
         </details>
@@ -91,6 +100,7 @@
     <section class="view page" id="view-platinum" hidden></section>
     <section class="view page" id="view-overlay" hidden></section>
     <section class="view page" id="view-missing" hidden></section>
+    <section class="view page view-play" id="view-play" hidden></section>
   </main>
 
   <dialog id="editor" class="editor">
@@ -155,6 +165,8 @@
   <script src="js/views.js"></script>
   <script src="js/overlay-maker.js"></script>
   <script src="js/gallery.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/play.js"></script>
   <script src="js/activity.js"></script>
   <script src="js/app.js"></script>
   <script src="js/quickmode.js"></script>
@@ -164,6 +176,7 @@
   <script src="js/help.js"></script>
   <script src="js/live.js"></script>
   <script src="js/backup.js"></script>
+  <script src="js/sync.js"></script>
   <script>
     /* cache map tiles offline (service workers need http(s), not file://) */
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {

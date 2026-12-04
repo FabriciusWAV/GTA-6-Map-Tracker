@@ -1,0 +1,19 @@
+{
+  "name": "VI Map Tracker",
+  "short_name": "VI Map",
+  "description": "GTA VI completion map, 100% checklist and Platinum tracker",
+  "start_url": "./#map",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0f12",
+  "theme_color": "#0d0f12",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Play (phone view)", "url": "./#play" },
+    { "name": "What's missing", "url": "./#missing" }
+  ]
+}

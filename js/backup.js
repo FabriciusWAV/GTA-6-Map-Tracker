@@ -13,9 +13,11 @@
   var U = App.util, S = App.Store, D = App.Data;
   if (location.protocol.indexOf('http') !== 0) return;
   var KEYS = { progress: 'gta6tracker.progress.v1', focus: 'gta6tracker.focus.v1', userMarkers: 'gta6tracker.userMarkers.v1', images: 'gta6tracker.images.v1',
-    quick: 'gta6tracker.quick.v1', filters: 'gta6tracker.filters.v1', notes: 'gta6tracker.notes.v1', activity: 'gta6tracker.activity.v1', missing: 'gta6tracker.missing.v1', clFilter: 'gta6tracker.clFilter.v1',
+    quick: 'gta6tracker.quick.v1', filters: 'gta6tracker.filters.v1', notes: 'gta6tracker.notes.v1', activity: 'gta6tracker.activity.v1', missing: 'gta6tracker.missing.v1', clFilter: 'gta6tracker.clFilter.v1', notify: 'gta6tracker.notify.v1', play: 'gta6tracker.play.v1',
     overlays: 'gta6tracker.overlays.v1', psnMap: 'gta6tracker.psnMap.v1', overlayMaker: 'gta6tracker.overlayMaker.v1' };
   var timer = null, available = true, lastSaved = null;
+  /* each open tab has an id, so live sync (js/sync.js) can ignore its own saves */
+  var CLIENT = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var $ = function (s) { return document.querySelector(s); };
 
   function raw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -36,7 +38,7 @@
 
   function save() {
     if (!available) return;
-    fetch('api/backup', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(collect()) })
+    fetch('api/backup', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Client-Id': CLIENT }, body: JSON.stringify(collect()) })
       .then(function (r) {
         if (r.status === 404 || r.status === 405) { available = false; status('Auto-backup off – start scripts/serve.mjs'); return; }
         if (r.ok) { lastSaved = Date.now(); status('Auto-backup: saved ' + when(lastSaved)); return r.json(); }
@@ -44,8 +46,8 @@
       .then(function (j) { if (j && j.progress && S.mergeIn(j.progress)) U.toast('Progress synced from another browser'); })
       .catch(function () { status('Auto-backup: server not reachable – your progress is still saved in this browser'); });
   }
-  function schedule() { clearTimeout(timer); timer = setTimeout(save, 1500); }
-  App.Backup = { schedule: schedule };
+  function schedule() { clearTimeout(timer); timer = setTimeout(save, 1000); }
+  App.Backup = { schedule: schedule, client: CLIENT };
 
   /* ---- startup: restore if this browser has nothing ---- */
   var local = null; try { local = JSON.parse(raw(KEYS.progress)); } catch (e) {}

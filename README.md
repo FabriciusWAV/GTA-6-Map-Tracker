@@ -14,7 +14,15 @@ node scripts/serve.mjs          # http://localhost:5173
 
 The exe is built from `tools/launcher/Start.cs` with `tools/launcher/build.cmd` (uses the C# compiler that comes with Windows).
 
-By default the server only answers **this computer** (it listens on 127.0.0.1 / ::1 and refuses other host names). To use the tracker from a phone or tablet on your Wi-Fi, start it with `node scripts/serve.mjs --lan` (or set `TRACKER_LAN=1`). It then prints the addresses to open. Even in LAN mode, the PlayStation token can only be changed from this computer.
+By default the server only answers **this computer** (it listens on 127.0.0.1 / ::1 and refuses other host names). To use the tracker from a phone or tablet on your Wi-Fi, start it with `node scripts/serve.mjs --lan`, or write `TRACKER_LAN=1` in `.env` (then the Start exe uses LAN mode too). It prints the addresses to open, and *Data & map tools ▸ Open on your phone* shows them as a QR code. Even in LAN mode, the PlayStation token can only be changed from this computer.
+
+## Play view (phone)
+
+The **Play** tab (`#play`, Alt+7) is made for a phone next to the controller: pick what you are collecting, and it shows the nearest marker you still need with a small map, the description, your note and a screenshot, plus three big buttons: **Found** (marks it and moves to the next nearest), **Skip** and **Undo**. *Keep screen on* uses the browser's wake lock; phones only allow that on `https://` or `localhost`, so over a Wi-Fi address set a longer screen timeout instead.
+
+Changes sync live between every open tab and device: after any device saves (about a second after a change), the others pull and merge it (`GET /api/events`). New PlayStation trophies show a message in the tracker too, with an optional sound and desktop notification (*Data & map tools*).
+
+The tracker can be installed as an app (Chrome/Edge: *Install app* in the address bar; on a phone: *Add to Home screen*). `manifest.webmanifest` and `assets/icons/` hold the app details.
 
 The page must be served over http(s), not opened as `file://`. The service worker (tile caching) and the landmark layer only work that way.
 

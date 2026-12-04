@@ -321,13 +321,14 @@
   });
   function undoLast() {
     var u = undoStack.pop();
-    if (!u) { U.toast('Nothing to undo'); return; }
+    if (!u) { U.toast('Nothing to undo'); return null; }
     undoing = true;
     if (u.ids) S.setFoundMany(u.ids, !u.value); else S.setFound(u.id, !u.value);
     undoing = false;
-    if (u.ids) { U.toast('Undone: ' + u.ids.length + ' markers marked ' + (u.value ? 'found' : 'not found') + (undoStack.length ? ' (' + undoStack.length + ' more)' : '')); return; }
+    if (u.ids) { U.toast('Undone: ' + u.ids.length + ' markers marked ' + (u.value ? 'found' : 'not found') + (undoStack.length ? ' (' + undoStack.length + ' more)' : '')); return u; }
     var it = D.get(u.id);
     U.toast('Undone: ' + (u.value ? 'found' : 'not found') + (it ? ' – ' + it.name : '') + (undoStack.length ? ' (' + undoStack.length + ' more)' : ''));
+    return u;
   }
 
   /* ---------------- Shift + drag: mark every visible marker in a box ---------------- */
@@ -535,7 +536,7 @@
     $('#dataErrors').textContent = errs.length ? errs.length + ' invalid entr' + (errs.length === 1 ? 'y was' : 'ies were') + ' skipped (see browser console).' : '';
   }
 
-  var VIEWS = ['map', 'dashboard', 'checklist', 'platinum', 'missing', 'overlay'];
+  var VIEWS = ['map', 'dashboard', 'checklist', 'platinum', 'missing', 'overlay', 'play'];
   function route() {
     var h = location.hash.slice(1) || 'map', slash = h.indexOf('/');
     var v = slash >= 0 ? h.slice(0, slash) : h, link = null;
@@ -558,7 +559,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.target.matches('input, textarea, select') || dlg.open || e.defaultPrevented) return;
     /* Alt+1…6: switch tab (from any tab) */
-    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); var to = VIEWS[+e.code.slice(5) - 1]; location.hash = '#' + to + (to === 'map' && selected ? '/' + encodeURIComponent(selected) : ''); return; }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-7]$/.test(e.code)) { e.preventDefault(); var to = VIEWS[+e.code.slice(5) - 1]; location.hash = '#' + to + (to === 'map' && selected ? '/' + encodeURIComponent(selected) : ''); return; }
     if (e.altKey) return;
     var quick = document.body.classList.contains('quick-on');
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !quick) { e.preventDefault(); undoLast(); return; }
@@ -646,7 +647,7 @@
     view: function () { return view; },
     showSub: function (subId) { if (!F.subs.has(subId)) { F.subs.add(subId); saveF(); renderTree(); renderMap(); } },
     status: function () { return F.status; },
-    select: select, reveal: reveal, openEditor: openEditor, next: jumpNext, note: noteOf
+    select: select, reveal: reveal, openEditor: openEditor, next: jumpNext, note: noteOf, undo: undoLast
   };
 
   renderAll();

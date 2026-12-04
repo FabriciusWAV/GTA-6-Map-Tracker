@@ -22,12 +22,17 @@ const ARGS = process.argv.slice(2);
 const PORT = +ARGS.find((a) => /^\d+$/.test(a)) || 5173;
 /* By default only this computer can open the tracker (127.0.0.1 / ::1).
    Start with --lan (or set TRACKER_LAN=1) to let a phone/tablet on your Wi-Fi use it too. */
-const LAN = ARGS.includes('--lan') || process.env.TRACKER_LAN === '1';
+/* TRACKER_LAN=1 can also be written in .env, so the Start exe opens LAN mode too */
+const envFileLan = (() => { try { return /^\s*TRACKER_LAN\s*=\s*1\s*$/m.test(fs.readFileSync(path.join(ROOT, '.env'), 'utf8')); } catch { return false; } })();
+const LAN = ARGS.includes('--lan') || process.env.TRACKER_LAN === '1' || envFileLan;
+const lanUrls = () => LAN ? Object.values(os.networkInterfaces()).flat()
+  .filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n.address}:${PORT}/`) : [];
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8',
-  '.md': 'text/markdown; charset=utf-8', '.csv': 'text/csv; charset=utf-8', '.ico': 'image/x-icon'
+  '.md': 'text/markdown; charset=utf-8', '.csv': 'text/csv; charset=utf-8', '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
 /* ---------- live progress for the OBS overlay (overlay.html) ----------
@@ -57,7 +62,10 @@ const fromThisPc = (req) => /^(127\.|::1$|::ffff:127\.)/.test(req.socket.remoteA
    POST /api/psn/sync     check PSN now */
 const psn = createPsn(ROOT);
 /* a newly earned trophy is pushed to every overlay as an SSE "trophy" event (overlay.html shows a popup) */
-const sendTrophy = (t) => { const msg = 'event: trophy\ndata: ' + JSON.stringify(t) + '\n\n'; streams.forEach((s) => s.write(msg)); };
+/* tracker pages (phone + PC) listen on GET /api/events: "sync" after every backup save, "trophy" for new trophies */
+const evStreams = new Set();
+const sendEvent = (type, data) => { const msg = 'event: ' + type + '\ndata: ' + JSON.stringify(data) + '\n\n'; evStreams.forEach((s) => s.write(msg)); };
+const sendTrophy = (t) => { const msg = 'event: trophy\ndata: ' + JSON.stringify(t) + '\n\n'; streams.forEach((s) => s.write(msg)); sendEvent('trophy', t); };
 psn.onTrophy(sendTrophy);
 const SAMPLE_TROPHY = { id: -1, name: 'Sample Trophy', detail: 'This is how a new trophy will look on stream', type: 'gold', icon: '', rate: 12.3, earnedAt: 0, game: 'Grand Theft Auto VI', test: true };
 function api(req, res, rel) {
@@ -88,6 +96,16 @@ function api(req, res, rel) {
     });
     return true;
   }
+  if (rel === '/api/events' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    res.write('retry: 3000\n\n');
+    evStreams.add(res);
+    const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+    req.on('close', () => { clearInterval(ping); evStreams.delete(res); });
+    return true;
+  }
+  /* GET /api/lan   addresses a phone on the same Wi-Fi can open (empty unless LAN mode is on) */
+  if (rel === '/api/lan' && req.method === 'GET') { res.writeHead(200, json).end(JSON.stringify({ lan: LAN, port: PORT, urls: lanUrls() })); return true; }
   if (rel === '/api/progress' && req.method === 'GET') { res.writeHead(200, json).end(JSON.stringify(live)); return true; }
   if (rel === '/api/progress/stream' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
@@ -182,6 +200,7 @@ function api(req, res, rel) {
       const old = fs.readdirSync(BACKUP_DIR).filter((f) => /^progress-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(30);
       old.forEach((f) => fs.rmSync(path.join(BACKUP_DIR, f), { force: true }));
       res.writeHead(200, json).end(JSON.stringify({ savedAt: o.savedAt, progress: o.progress }));
+      sendEvent('sync', { by: String(req.headers['x-client-id'] || '').slice(0, 40), savedAt: o.savedAt });
     });
     return true;
   }
@@ -259,10 +278,7 @@ let started = false;
 const ready = () => {
   if (started) return; started = true;
   console.log(`Serving ${ROOT} on http://localhost:${PORT}` + (LAN ? '  (LAN mode: other devices on your network can connect)' : '  (only this computer)'));
-  if (LAN) {
-    const nets = Object.values(os.networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal);
-    nets.forEach((n) => console.log(`  on your network: http://${n.address}:${PORT}`));
-  }
+  lanUrls().forEach((u) => console.log(`  on your network: ${u}`));
   psn.start();
 };
 if (LAN) {

@@ -39,7 +39,7 @@ Størrelse: **S** = under en time · **M** = et par timer · **L** = en dag elle
 | 2.5 | Dashboard: graf over fremgang pr. dag (fra fundet-tidsstempler) og "estimeret tid til 100%" | Motivation og planlægning | M |
 | 2.6 | Husk filtre/sortering på "What's missing" | Små ting, man ellers sætter hver gang | S |
 
-## Fase 3 – Second screen / spil-tilstand
+## Fase 3 – Second screen / spil-tilstand ✅ færdig 4. dec 2026
 
 Trackeren bruges mens man spiller, så telefonen eller en anden skærm skal være let at betjene.
 

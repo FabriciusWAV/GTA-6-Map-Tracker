@@ -18,7 +18,7 @@
     ]],
     ['Everywhere', [
       ['/', 'Search (map, checklist and Platinum pages)'],
-      ['Alt + 1 – 6', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS'],
+      ['Alt + 1 – 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS · Play'],
       ['?', 'This list']
     ]],
     ['Quick map mode', [

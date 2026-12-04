@@ -267,6 +267,24 @@ App.Map = (function () {
     invalidate: function () { map && map.invalidateSize(); },
     fitAll: function () { map.fitBounds(CONTENT, fitOpts()); },
     setPadding: function (p) { for (var k in p) pad[k] = p[k]; },
-    toLL: toLL, fromLL: fromLL, leaflet: function () { return map; }
+    toLL: toLL, fromLL: fromLL, leaflet: function () { return map; },
+    /* small second map (Play view): same tiles, one marker, no clustering */
+    mini: function (el) {
+      var m = L.map(el, { crs: L.CRS.Simple, minZoom: -1, maxZoom: 7, zoomSnap: 0.25, zoomControl: false, attributionControl: false,
+        maxBounds: CONTENT.pad(0.25), maxBoundsViscosity: 0.8 });
+      tileLayer().addTo(m);
+      m.fitBounds(CONTENT);
+      var mk = null;
+      return {
+        map: m,
+        show: function (item, zoom) {
+          if (mk) { m.removeLayer(mk); mk = null; }
+          if (!item) return;
+          mk = L.marker(toLL(item.world), { icon: icon(item), interactive: false }).addTo(m);
+          m.setView(toLL(item.world), zoom || 4.5, { animate: false });
+        },
+        invalidate: function () { m.invalidateSize(); }
+      };
+    }
   };
 })();
