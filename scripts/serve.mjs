@@ -105,6 +105,15 @@ function api(req, res, rel) {
     req.on('close', () => { clearInterval(ping); evStreams.delete(res); });
     return true;
   }
+  /* POST /api/hotkey?action=found|undo   global hotkeys (F9/F10 in the launcher, a Stream Deck …) – only from this PC.
+     Requests from web pages carry an Origin header and are refused unless they come from the tracker itself. */
+  if (rel === '/api/hotkey' && req.method === 'POST') {
+    const action = new URL(req.url, 'http://x').searchParams.get('action');
+    if (!fromThisPc(req) || (req.headers.origin && !sameOrigin(req))) { res.writeHead(403, json).end('{"error":"origin"}'); return true; }
+    if (!/^(found|undo)$/.test(action || '')) { res.writeHead(400, json).end('{"error":"action"}'); return true; }
+    sendEvent('hotkey', { action, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+    res.writeHead(200, json).end(JSON.stringify({ ok: true, tabs: evStreams.size })); return true;
+  }
   /* GET /api/lan   addresses a phone on the same Wi-Fi can open (empty unless LAN mode is on) */
   if (rel === '/api/lan' && req.method === 'GET') { res.writeHead(200, json).end(JSON.stringify({ lan: LAN, port: PORT, urls: lanUrls() })); return true; }
   if (rel === '/api/progress' && req.method === 'GET') { res.writeHead(200, json).end(JSON.stringify(live)); return true; }
@@ -140,13 +149,18 @@ function api(req, res, rel) {
      GET  /api/backup        latest backup (or null)
      GET  /api/backup/list   daily snapshots, newest first
      Files: data/backups/latest.json + data/backups/progress-YYYY-MM-DD.json (30 days kept) */
+  /* profiles: ?profile=<id> keeps each playthrough's backups apart (main = data/backups, others = data/backups/profiles/<id>) */
+  const prof = profileOf(req);
+  if (prof === null && /^\/api\/backup(\/list)?$/.test(rel)) { res.writeHead(400, json).end('{"error":"profile"}'); return true; }
+  const PDIR = prof === 'main' ? BACKUP_DIR : path.join(BACKUP_DIR, 'profiles', prof || 'main');
+  const PURL = prof === 'main' ? 'data/backups/' : 'data/backups/profiles/' + prof + '/';
   if (rel === '/api/backup' && req.method === 'GET') {
-    let b = null; try { b = JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, 'latest.json'), 'utf8')); } catch {}
+    let b = null; try { b = JSON.parse(fs.readFileSync(path.join(PDIR, 'latest.json'), 'utf8')); } catch {}
     res.writeHead(200, json).end(JSON.stringify(b)); return true;
   }
   if (rel === '/api/backup/list' && req.method === 'GET') {
-    let files = []; try { files = fs.readdirSync(BACKUP_DIR).filter((f) => /^progress-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse(); } catch {}
-    res.writeHead(200, json).end(JSON.stringify(files.map((f) => ({ file: f, url: 'data/backups/' + f, size: fs.statSync(path.join(BACKUP_DIR, f)).size }))));
+    let files = []; try { files = fs.readdirSync(PDIR).filter((f) => /^progress-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse(); } catch {}
+    res.writeHead(200, json).end(JSON.stringify(files.map((f) => ({ file: f, url: PURL + f, size: fs.statSync(path.join(PDIR, f)).size }))));
     return true;
   }
   /* ---------- uploaded screenshots (IndexedDB blobs in the browser) ----------
@@ -181,10 +195,11 @@ function api(req, res, rel) {
     req.on('end', () => {
       let o; try { o = JSON.parse(body); } catch { res.writeHead(400, json).end('{"error":"json"}'); return; }
       if (!o || o.version !== 1 || !o.progress || typeof o.progress.found !== 'object') { res.writeHead(400, json).end('{"error":"shape"}'); return; }
-      fs.mkdirSync(BACKUP_DIR, { recursive: true });
+      fs.mkdirSync(PDIR, { recursive: true });
+      o.profile = prof;
       /* merge with what the server already has: another browser (or the same browser on another port)
          may have saved progress this one has never seen. Nothing is lost; the newest action per item wins. */
-      let prev = null; try { prev = JSON.parse(fs.readFileSync(path.join(BACKUP_DIR, 'latest.json'), 'utf8')); } catch {}
+      let prev = null; try { prev = JSON.parse(fs.readFileSync(path.join(PDIR, 'latest.json'), 'utf8')); } catch {}
       if (prev && prev.progress) {
         o.progress = mergeProgress(prev.progress, o.progress);
         if (Array.isArray(prev.userMarkers) || Array.isArray(o.userMarkers)) {
@@ -196,12 +211,12 @@ function api(req, res, rel) {
         for (const k of Object.keys(prev)) if (o[k] == null) o[k] = prev[k];
       }
       const txt = JSON.stringify(o);
-      fs.writeFileSync(path.join(BACKUP_DIR, 'latest.json'), txt);
-      fs.writeFileSync(path.join(BACKUP_DIR, 'progress-' + new Date().toISOString().slice(0, 10) + '.json'), txt);
-      const old = fs.readdirSync(BACKUP_DIR).filter((f) => /^progress-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(30);
-      old.forEach((f) => fs.rmSync(path.join(BACKUP_DIR, f), { force: true }));
+      fs.writeFileSync(path.join(PDIR, 'latest.json'), txt);
+      fs.writeFileSync(path.join(PDIR, 'progress-' + new Date().toISOString().slice(0, 10) + '.json'), txt);
+      const old = fs.readdirSync(PDIR).filter((f) => /^progress-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse().slice(30);
+      old.forEach((f) => fs.rmSync(path.join(PDIR, f), { force: true }));
       res.writeHead(200, json).end(JSON.stringify({ savedAt: o.savedAt, progress: o.progress }));
-      sendEvent('sync', { by: String(req.headers['x-client-id'] || '').slice(0, 40), savedAt: o.savedAt });
+      sendEvent('sync', { by: String(req.headers['x-client-id'] || '').slice(0, 40), savedAt: o.savedAt, profile: prof });
     });
     return true;
   }
@@ -209,6 +224,12 @@ function api(req, res, rel) {
 }
 const BACKUP_DIR = path.join(ROOT, 'data', 'backups');
 const IMG_DIR = path.join(BACKUP_DIR, 'images');
+/* ?profile=<id>: 'main' when missing, null when invalid */
+function profileOf(req) {
+  const p = new URL(req.url, 'http://x').searchParams.get('profile');
+  if (!p) return 'main';
+  return /^[a-z0-9][a-z0-9-]{0,29}$/.test(p) ? p : null;
+}
 const IMG_NAME = /^(img|thumb)_[a-z0-9]{4,40}\.jpg$/;
 
 function handle(req, res) {

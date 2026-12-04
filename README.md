@@ -14,6 +14,17 @@ node scripts/serve.mjs          # http://localhost:5173
 
 The exe is built from `tools/launcher/Start.cs` with `tools/launcher/build.cmd` (uses the C# compiler that comes with Windows).
 
+### Global hotkeys
+
+While the Start exe runs, two keys work in every program, also while a game or OBS has focus:
+
+| Key | Does |
+|---|---|
+| **F9** | Marks the current task (📌) found: the pinned marker, or the nearest unfound of the pinned type; a pinned mission or checklist entry is ticked off |
+| **F10** | Undoes the latest change (from the shared activity log) |
+
+A tracker tab must be open. The keys call `POST http://127.0.0.1:5173/api/hotkey?action=found` (or `action=undo`), so a Stream Deck or any other tool on this PC can send the same request. Only this PC is allowed, and requests from other web pages are refused. If another program already uses F9 or F10, the server window says so.
+
 By default the server only answers **this computer** (it listens on 127.0.0.1 / ::1 and refuses other host names). To use the tracker from a phone or tablet on your Wi-Fi, start it with `node scripts/serve.mjs --lan`, or write `TRACKER_LAN=1` in `.env` (then the Start exe uses LAN mode too). It prints the addresses to open, and *Data & map tools ▸ Open on your phone* shows them as a QR code. Even in LAN mode, the PlayStation token can only be changed from this computer.
 
 ## Play view (phone)
@@ -25,6 +36,10 @@ Changes sync live between every open tab and device: after any device saves (abo
 The tracker can be installed as an app (Chrome/Edge: *Install app* in the address bar; on a phone: *Add to Home screen*). `manifest.webmanifest` and `assets/icons/` hold the app details.
 
 The page must be served over http(s), not opened as `file://`. The service worker (tile caching) and the landmark layer only work that way.
+
+## Profiles
+
+*Data & map tools ▸ Profile* keeps separate progress for a second playthrough or another player. Each profile has its own progress, current task, activity log, session and route; your markers, notes, screenshots, filters, overlays and the PlayStation link are shared. Switching reloads the page. With more than one profile, the header shows the active one. Server backups of other profiles go to `data/backups/profiles/<id>/` (the first profile, *Main*, stays in `data/backups/`). Deleting a profile removes its progress from the browser but keeps its server backups.
 
 ## Automatic backup
 
@@ -64,7 +79,7 @@ The **Area** box in the sidebar shows what is still unfound in the area at the m
 
 ## Route planner
 
-Select a marker you have not found and click **Route to the nearest unfound** (or the route button next to your current task in the sidebar). The tracker picks the nearest 5–30 unfound markers of that type and orders them into a short path (nearest neighbour plus 2-opt). The route is drawn on the map with numbered stops, and the box in the top-left lists the stops with straight-line distances. Found stops tick off by themselves; *Go to next* flies to the next one and *Re-plan* starts again from your last found stop. Distances are straight lines, not roads.
+Select a marker you have not found and click **Route to the nearest unfound** (or the route button next to your current task in the sidebar). In the area overview, **Route through all of it** plans one route through every unfound type in that area. The tracker picks the nearest 5–30 unfound markers of that type and orders them into a short path (nearest neighbour plus 2-opt). The route is drawn on the map with numbered stops, and the box in the top-left lists the stops with straight-line distances. Found stops tick off by themselves; *Go to next* flies to the next one and *Re-plan* starts again from your last found stop. Distances are straight lines, not roads.
 
 ## Missions (Story 50% + Optional Tasks 6%)
 
@@ -219,6 +234,14 @@ All positions are **GTA VI game coordinates in metres**, the same system as gtad
 Older entries with poster coordinates (`"coords": {"x": 0..1, "y": 0..1}`) are still accepted. They are converted through `GTA_CONFIG.map.poster.world`, which I calibrated with `tools/calibrate.html` by matching land shapes between the poster and the tiles (F1 = 92.7%, 10.5 m per poster pixel). The **Poster** layer in the top-right corner uses the same calibration, so both layers line up.
 
 The cursor readout in the bottom-right corner shows X/Y in metres. Markers you place in ⚡ Quick map mode are saved in metres.
+
+## Tests
+
+```
+npm test
+```
+
+Runs the tests in `tests/` with Node's built-in test runner (no packages to install): backup merging, the route planner, the 100% weighting, profiles and the QR encoder.
 
 ## Data
 

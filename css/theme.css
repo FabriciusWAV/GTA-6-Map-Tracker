@@ -868,3 +868,12 @@ span.act-undo { border: 0; }
 .rt-list .mk-tile, .rt-list .tile { flex: none; }
 .av-all-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .av-all-row .av-all-btn { flex: 1; }
+
+/* ---------- profiles ---------- */
+.prof-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.prof-row .prof-lbl { display: flex; align-items: center; gap: 6px; flex: 1 1 100%; font-weight: 600; }
+.prof-row select { flex: 1; min-width: 0; }
+.prof-row button { flex: 1; }
+.prof-row p { flex: 1 1 100%; margin: 2px 0 0; }
+.prof-badge { margin-left: 10px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line, #444); background: transparent; color: inherit; font: 600 12px/1.4 var(--cond, inherit); letter-spacing: .5px; cursor: pointer; white-space: nowrap; }
+.prof-badge:hover { border-color: currentColor; }

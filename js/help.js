@@ -21,6 +21,10 @@
       ['Alt + 1 – 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS · Play'],
       ['?', 'This list']
     ]],
+    ['In any program (Start exe running)', [
+      ['F9', 'Mark the current task found'],
+      ['F10', 'Undo the latest change']
+    ]],
     ['Quick map mode', [
       ['Q', 'Turn quick map mode on / off'],
       ['1 – 9', 'Pick the type to place'],

@@ -52,7 +52,9 @@ Trackeren bruges mens man spiller, så telefonen eller en anden skærm skal vær
 | 3.5 | Live-sync mellem enheder via serverens SSE (som overlayet allerede bruger) i stedet for kun backup-merge | Fundet på telefonen vises straks på pc'en | M |
 | 3.6 | Browser-notifikation/lyd når et PSN-trofæ låses op (genbrug overlay-alerts) | Ser det uden OBS | S |
 
-## Fase 4 – Større tilføjelser (valgfrit)
+## Fase 4 – Større tilføjelser (valgfrit) ✅ færdig 4. dec 2026
+
+Note: "undgå vand" i 4.1 er ikke lavet – der findes ingen land/vand-data for kortet, så ruten bruger stadig luftlinje.
 
 | # | Ændring | Str. |
 |---|---|---|

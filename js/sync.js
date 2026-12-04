@@ -18,7 +18,7 @@
   function pull() {
     if (pulling) { again = true; return; }
     pulling = true;
-    fetch('api/backup', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
+    fetch('api/backup' + (App.Profiles ? App.Profiles.qs() : ''), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
       if (b && b.progress && S.mergeIn(b.progress)) U.toast('Synced from another device');
     }).catch(function () {}).then(function () { pulling = false; if (again) { again = false; pull(); } });
   }
@@ -57,9 +57,11 @@
     es.addEventListener('sync', function (e) {
       var d = {}; try { d = JSON.parse(e.data); } catch (err) {}
       if (App.Backup && d.by && d.by === App.Backup.client) return;   // our own save
+      if ((d.profile || 'main') !== (App.Profiles ? App.Profiles.active() : 'main')) return;   // another profile
       pull();
     });
     es.addEventListener('trophy', function (e) { try { trophy(JSON.parse(e.data)); } catch (err) {} });
+    es.addEventListener('hotkey', function (e) { try { if (App.Hotkeys) App.Hotkeys.run(JSON.parse(e.data)); } catch (err) { console.error(err); } });
   }
 
   /* ---------- settings in Data & map tools ---------- */
