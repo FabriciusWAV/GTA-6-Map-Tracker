@@ -81,6 +81,9 @@ App.Icons = (function () {
     magazine: { o: 'OWN', d: '<path fill-rule="evenodd" d="M4.5 2.8h12l3 3v15.4h-15V2.8Zm2.6 2.6v4.4h9.8V5.4H7.1Zm0 6.3v1.6h9.8v-1.6H7.1Zm0 3.1v1.6h9.8v-1.6H7.1Zm0 3.1v1.4h6.3v-1.4H7.1Z"/>' },
     anchor: { o: 'OWN', d: '<path fill-rule="evenodd" d="M12 2.3a2.6 2.6 0 0 1 1.2 4.9v1.3H16V10h-2.8v9.4a6.2 6.2 0 0 0 5.1-4.9l-1.6.3 2.4-3.7 2.3 3.9-1.5-.2A8.2 8.2 0 0 1 12 21.7a8.2 8.2 0 0 1-7.9-6.9l-1.5.2 2.3-3.9 2.4 3.7-1.6-.3a6.2 6.2 0 0 0 5.1 4.9V10H8V8.5h2.8V7.2A2.6 2.6 0 0 1 12 2.3Zm0 1.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/>' },
     chest: { o: 'OWN', d: '<path d="M3.5 9a5 5 0 0 1 5-5h7a5 5 0 0 1 5 5v1h-17V9Zm0 2.6h7.4v2.6h2.2v-2.6h7.4V20h-17v-8.4Z"/>' },
+    underbridge: { o: 'OWN', d: '<path d="M1.5 4h21v3.2h-2.1a8.4 8.4 0 0 0-16.8 0H1.5V4Z"/><path d="M5.2 14.6h13.6l-1.5 1.5h-3.6l-2.4 3.4h-1.8l1.1-3.4H8.3l-1 1.1H6l.5-1.6-1.3-1Z"/><path d="M1.5 21h21v1.5h-21z"/>' },
+    knifeflight: { o: 'OWN', d: '<path d="M12 1.5c.9 0 1.4 1.1 1.4 2.4v5.3l7.6 3.5v2.1l-7.6-1.9v5l2.4 1.9v1.7L12 20.6l-3.8.9v-1.7l2.4-1.9v-5L3 14.8v-2.1l7.6-3.5V3.9c0-1.3.5-2.4 1.4-2.4Z" transform="rotate(90 12 12)"/>' },
+    parachute: { o: 'OWN', d: '<path d="M12 2C6.5 2 2.3 5.6 2 10.2h20C21.7 5.6 17.5 2 12 2Z"/><path d="M3.2 11.2 10.4 17h3.2l7.2-5.8h-1.9L13 15.6h-2l-5.9-4.4H3.2Z"/><circle cx="12" cy="18.4" r="1.4"/><path d="M10.6 20h2.8l.4 2.5h-3.6z"/>' },
     ramp: { o: 'OWN', d: '<path d="M2 20.8 18.5 12.2v8.6H2ZM13.6 2.8h7.6v7.6l-2.8-2.8-4.9 4.9-1.9-1.9 4.9-4.9-2.9-2.9Z"/>' },
     spraygun: { o: 'OWN', d: '<path d="M4 3.5h9.5v3.1h2.7l3.3 2.6v2.7h-3.3v1.2h-2.7v2.6H8.8L7.2 21H3.5l1.7-5.3H4V3.5Zm16.2.3h1.5v1.5h-1.5V3.8Zm0 2.9h1.5v1.5h-1.5V6.7Zm0 2.9h1.5v1.5h-1.5V9.6Z"/>' },
     wainkeye: { o: 'OWN', d: '<path fill-rule="evenodd" d="M12 5c4.8 0 8.4 3.6 10 7-1.6 3.4-5.2 7-10 7S3.6 15.4 2 12c1.6-3.4 5.2-7 10-7Zm0 2.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4Zm0 2.3a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8Z"/>' },
@@ -123,6 +126,9 @@ App.Icons = (function () {
     return '<span class="spr ' + (cls || '') + '" style="--x:' + x.toFixed(5) + ';--y:' + y.toFixed(5) + '"></span>';
   }
 
+  /* IGN's type for a marker (kept as `location` once loaded, e.g. "Knife Flight") */
+  function kindOf(item) { return (item.ign && item.ign.type) || item.location || ''; }
+
   function svg(name, cls) {
     var g = G[name] || G.building;
     return '<svg class="' + (cls || 'gl') + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + g.d + '</svg>';
@@ -140,8 +146,12 @@ App.Icons = (function () {
     origin: function (name) { return (G[name] || G.building).o; },
     /* look for a subcategory (optionally overridden per item, e.g. landmarks) */
     look: function (sub, item) {
-      return { glyph: (item && item.blip) || sub.blip || 'building', bg: sub.color || '#3a4150', fg: sub.fg || '#ffffff',
-               sheet: useSheet && !(item && item.blip) && sub.sheet ? sub.sheet : null };
-    }
+      var k = item && sub.kinds && sub.kinds[kindOf(item)];     // e.g. Stunts: Under the Bridge, Knife Flight, Base Jump
+      var sheet = (k && k.sheet) || sub.sheet;
+      return { glyph: (item && item.blip) || (k && k.blip) || sub.blip || 'building', bg: sub.color || '#3a4150', fg: sub.fg || '#ffffff',
+               sheet: useSheet && !(item && item.blip) && sheet ? sheet : null };
+    },
+    /* markers that share this key look the same (used to pick a cluster's icon) */
+    lookKey: function (item) { return item ? (item.blip || '') + '|' + kindOf(item) : ''; }
   };
 })();

@@ -150,7 +150,9 @@ App.Map = (function () {
     /* one type only: show that type's colour and icon */
     var first = kids[0] && D.get(kids[0].options.itemId), one = first && kids.every(function (m) { var x = D.get(m.options.itemId); return x && x.subcategory === first.subcategory; });
     if (one) {
-      var look = App.Icons.look(D.sub(first.subcategory), first);
+      /* mixed kinds (e.g. bridges and jumps among Stunts): use the type's own icon */
+      var fk = App.Icons.lookKey(first), same = kids.every(function (m) { return App.Icons.lookKey(D.get(m.options.itemId)) === fk; });
+      var look = App.Icons.look(D.sub(first.subcategory), same ? first : null);
       return L.divIcon({
         className: 'mk-wrap',
         html: '<div class="cl cl-one' + (found === n ? ' all' : '') + (look.sheet ? ' mk-spr' : '') + '" style="width:' + size + 'px;height:' + size + 'px;--bg:' + look.bg + ';--fg:' + look.fg + '">' +
