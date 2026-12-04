@@ -14,6 +14,8 @@
      hide       hide / show found markers (like H)
      areas      area completion % on the map (like A)
      task       &sub=<type id>: make that type the current task and show it
+     target     fly to the next target (next route stop, pinned marker or
+                nearest one left of the current task)
      page-map | page-dashboard | page-checklist | page-platinum |
      page-missing | page-overlay | page-play   switch page
    ========================================================================== */
@@ -90,9 +92,14 @@ App.Hotkeys = (function () {
     if (App.UI.frameSub) App.UI.frameSub(s.id);
     return 'Current task: ' + s.name;
   }
+  function goTarget() {
+    var t = App.Guide && App.Guide.keyTarget && App.Guide.keyTarget();
+    if (!t) return 'No target – pin a task or start a route';
+    App.UI.reveal(t.id); return null;
+  }
   function areas() { if (!App.AreaView || !App.AreaView.togglePct) return null; toMap(); App.AreaView.togglePct(); return null; }
   var ACT = {
-    found: found, foundnext: foundNext, next: next, undo: undo, route: route, hide: hide, areas: areas, task: task
+    found: found, foundnext: foundNext, next: next, undo: undo, route: route, hide: hide, areas: areas, task: task, target: goTarget
   };
 
   function run(ev) {

@@ -66,6 +66,7 @@ function wsConnect(port, h) {
 /* ---------- state ---------- */
 const keys = new Map();            // context -> { action, settings }
 let global = { port: 5173 }, live = null, online = false;
+let flash = null;                  // { trophy, until, ringUntil } while a new trophy is shown
 const base = () => 'http://127.0.0.1:' + (parseInt(global.port, 10) || 5173);
 const kind = (uuid) => uuid.split('.').pop();       // action | type | overall
 
@@ -75,10 +76,14 @@ function send(event, context, payload) { sd && sd.send(Object.assign({ event: ev
 function draw(context) {
   const k = keys.get(context); if (!k) return;
   const s = k.settings || {}, off = !online;
-  let svg;
-  if (kind(k.action) === 'type') svg = R.typeKey(live && (live.cats || []).find((c) => c.id === s.sub), off || !live);
-  else if (kind(k.action) === 'overall') svg = R.overallKey(online ? live : null, off);
+  let svg; const now = Date.now(), t = kind(k.action);
+  if (flash && t === 'overall' && now < flash.until) svg = R.trophyKey(flash.trophy);
+  else if (t === 'type') svg = R.typeKey(live && (live.cats || []).find((c) => c.id === s.sub), off || !live);
+  else if (t === 'overall') svg = R.overallKey(online ? live : null, off);
+  else if (t === 'target') svg = R.targetKey(online ? live : null, off);
   else svg = R.actionKey(s.action || 'found', live, off);
+  /* trophy: every key pulses a ring in the trophy's colour for a moment */
+  if (flash && now < flash.ringUntil && Math.floor((now - flash.at) / 350) % 2 === 0) svg = R.ring(svg, R.GRADE[String(flash.trophy.type || '').toLowerCase()] || R.GRADE.gold);
   if (k.last === svg) return;                       // unchanged: don't resend
   k.last = svg;
   send('setImage', context, { image: R.dataUri(svg), target: 0 });
@@ -91,7 +96,8 @@ async function press(context) {
   const s = k.settings || {}, t = kind(k.action);
   let q;
   if (t === 'type') { if (!s.sub) { send('showAlert', context); return; } q = 'action=task&sub=' + encodeURIComponent(s.sub); }
-  else if (t === 'overall') q = 'action=' + encodeURIComponent(s.press || 'page-dashboard');
+  else if (t === 'overall') { if (flash && Date.now() < flash.until) { flash.until = 0; drawAll(); return; } q = 'action=' + encodeURIComponent(s.press || 'page-dashboard'); }
+  else if (t === 'target') q = 'action=target';
   else q = 'action=' + encodeURIComponent(s.action || 'found');
   try {
     const r = await fetch(base() + '/api/hotkey?' + q, { method: 'POST' });
@@ -116,7 +122,8 @@ async function listen() {
         let i;
         while ((i = t.indexOf('\n\n')) >= 0) {
           const block = t.slice(0, i); t = t.slice(i + 2);
-          if (/^event:/m.test(block)) continue;      // trophy pop-ups etc. – only the plain summary matters here
+          if (/^event:\s*trophy/m.test(block)) { trophy(block); continue; }
+          if (/^event:/m.test(block)) continue;      // other named events don't matter here
           const data = block.split('\n').filter((l) => l.indexOf('data:') === 0).map((l) => l.slice(5).trim()).join('\n');
           if (!data) continue;
           try { live = JSON.parse(data); drawAll(); sendLists(); } catch (e) {}
@@ -126,6 +133,15 @@ async function listen() {
     if (online) { online = false; drawAll(); }
     await new Promise((res) => setTimeout(res, 3000));
   }
+}
+
+/* a new PlayStation trophy: rings pulse ~2.5 s, Completion keys show it 12 s (press to dismiss) */
+function trophy(block) {
+  let t; try { t = JSON.parse(block.split('\n').filter((l) => l.indexOf('data:') === 0).map((l) => l.slice(5).trim()).join('\n')); } catch (e) { return; }
+  const now = Date.now(); flash = { trophy: t, at: now, ringUntil: now + 2500, until: now + 12000 };
+  log('trophy', t.name);
+  const tick = setInterval(() => { drawAll(); if (Date.now() > flash.ringUntil + 400) clearInterval(tick); }, 350);
+  setTimeout(drawAll, 12100);
 }
 
 /* the settings panel needs the list of types */

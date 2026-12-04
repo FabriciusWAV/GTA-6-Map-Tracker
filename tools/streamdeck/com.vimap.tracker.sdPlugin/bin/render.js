@@ -37,6 +37,13 @@ function tile(color, fg, markup, x, y, s) {
 function label(t, y, size, color, weight) {
   return '<text x="72" y="' + y + '" text-anchor="middle" ' + FONT + ' font-size="' + size + '" font-weight="' + (weight || 600) + '" fill="' + (color || TEXT) + '">' + esc(t) + '</text>';
 }
+/* two lines at word boundaries, the second clipped */
+function wrap2(s, n) {
+  const w = String(s || '').split(/\s+/); let a = '';
+  while (w.length && (a ? a + ' ' + w[0] : w[0]).length <= n) a = a ? a + ' ' + w.shift() : w.shift();
+  if (!a) return [clip(w.join(' '), n), ''];
+  return [a, clip(w.join(' '), n)];
+}
 function dataUri(svg) { return 'data:image/svg+xml;base64,' + Buffer.from(svg, 'utf8').toString('base64'); }
 
 /* ---------- Type counter: icon, name, 7 / 12, bar ---------- */
@@ -65,7 +72,8 @@ const ACTIONS = {
   'page-platinum':  { label: 'Platinum',   d: '<path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7"/>' },
   'page-missing':   { label: 'Missing',    d: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>' },
   'page-overlay':   { label: 'OBS overlay', d: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>' },
-  'page-play':      { label: 'Play view',  d: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>' }
+  'page-play':      { label: 'Play view',  d: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>' },
+  target:           { label: 'Go to target', d: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>' }
 };
 
 /* found / found + next / next / route also show the current task (icon + count) */
@@ -96,4 +104,37 @@ function overallKey(live, offline) {
     label((t.done || 0) + ' / ' + (t.total || 0) + ' trophies', 126, 14, t.platinum ? GREEN : MUTED, 500), offline);
 }
 
-module.exports = { typeKey, actionKey, overallKey, dataUri, ACTIONS, esc, clip };
+/* ---------- Next target: type icon, compass arrow, name, distance ---------- */
+function targetKey(live, offline) {
+  const t = live && live.target;
+  if (!t) return key(line('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>', 48, 18, 48, MUTED) +
+    label('Next target', 94, 15, TEXT, 600) + label(live ? 'pin a task first' : 'tracker closed', 116, 12, MUTED, 500), offline || !live);
+  const cat = (live.cats || []).find((c) => c.id === t.sub) || {};
+  const arrow = t.bearing != null
+    ? '<circle cx="107" cy="34" r="22" fill="#23262d"/><g transform="translate(95 22) rotate(' + t.bearing + ' 12 12)"><path d="M12 3 19 20 12 16 5 20Z" fill="' + ACCENT + '"/></g>'
+    : '';
+  const foot = t.stops ? 'Stop ' + t.stop + ' / ' + t.stops : (t.area || t.why || '');
+  return key(
+    tile(cat.color, cat.fg, cat.glyph, 14, 12, 44) + arrow +
+    label(clip(t.name, 16), 80, 14, TEXT, 600) +
+    label(t.distText || '', 108, 24, TEXT, 700) +
+    label(clip(foot, 18), 132, 12, MUTED, 500), offline);
+}
+
+/* ---------- trophy pop: card in the trophy's colour ---------- */
+const GRADE = { platinum: '#9fb7d8', gold: '#d9ac4f', silver: '#b9c0c9', bronze: '#bd7f4f' };
+function trophyKey(t) {
+  const c = GRADE[String(t && t.type || '').toLowerCase()] || GRADE.gold, name = String((t && t.name) || 'Trophy');
+  const [a, b] = wrap2(name, 16);
+  return key(
+    '<rect x="0" y="0" width="144" height="144" fill="' + c + '" opacity=".16"/>' +
+    line('<path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7"/>', 48, 10, 48, c) +
+    label(String((t && t.type) || 'trophy').replace(/^./, (x) => x.toUpperCase()), 76, 13, c, 700) +
+    label(a, 100, 15, TEXT, 600) + (b ? label(b, 119, 15, TEXT, 600) : ''));
+}
+/* a coloured ring around any key (trophy flash) */
+function ring(svg, color) {
+  return svg.replace(/<\/svg>$/, '<rect x="3" y="3" width="138" height="138" rx="20" fill="none" stroke="' + color + '" stroke-width="7"/></svg>');
+}
+
+module.exports = { typeKey, actionKey, overallKey, targetKey, trophyKey, ring, dataUri, ACTIONS, GRADE, esc, clip, wrap2 };

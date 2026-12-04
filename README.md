@@ -33,7 +33,14 @@ A tracker tab must be open. The keys call `POST http://127.0.0.1:5173/api/hotkey
 |---|---|---|
 | **Tracker action** | the action, plus the current task's icon and count for found / found + next / next / route | the chosen action (list below) |
 | **Type counter** | one type's icon, name and found / needed, live, with a progress bar | makes it the current task and shows it on the map |
-| **Completion** | the 100% ring and trophies | opens the Dashboard (or another page) |
+| **Next target** | name, distance and direction of what to go for next | flies there |
+| **Completion** | the 100% ring and trophies (a new trophy for 12 s) | opens the Dashboard (or another page) |
+
+**Ready-made layouts:** `node scripts/install-streamdeck.mjs --profiles` opens two profiles in the Stream Deck app's import dialog: *VI Map Tracker* for 15-key decks (Completion, Next target, five type counters, Found + next, Next, Undo, Route, Hide found, Map, Missing) and one for Stream Deck + (8 keys). Change any key afterwards.
+
+**Next target** shows what to go for next: the next route stop (with *Stop 3 / 10*), the pinned marker, or the nearest one left of your current task, with its distance and a compass arrow (north up) from *I'm here* (right-click the map), the previous route stop, or the last marker you ticked off. Press it to fly there (hotkey action `target`).
+
+**Trophy flash:** when PlayStation reports a new trophy, every key pulses a ring in the trophy's colour and Completion keys show the trophy for 12 seconds (press to dismiss). The *Test trophy* button on the OBS overlay page triggers it too.
 
 Pick the action or type in the key's settings. Keys update live while a tracker tab is open; they dim when the tracker isn't running. The server port (5173) can be changed in any key's settings. The plugin has no dependencies and runs on the Stream Deck app's own Node.js; it writes a small `plugin.log` in its folder. `tests/streamdeck.test.mjs` runs it against a fake Stream Deck app.
 
@@ -52,6 +59,7 @@ Pick the action or type in the key's settings. Keys update live while a tracker 
 | `route` | Starts a route through the nearest ones left of the current type; press again to stop it |
 | `hide` | Hides / shows found markers (like **H**) |
 | `areas` | Area completion % on the map, on / off (like **A**) |
+| `target` | Flies to the next target (next route stop, pinned marker or nearest one left of the current task) |
 | `task&sub=<type id>` | Makes that type the current task and shows it on the map (e.g. `task&sub=stunts`) |
 | `page-map`, `page-dashboard`, `page-checklist`, `page-platinum`, `page-missing`, `page-overlay`, `page-play` | Switches page |
 

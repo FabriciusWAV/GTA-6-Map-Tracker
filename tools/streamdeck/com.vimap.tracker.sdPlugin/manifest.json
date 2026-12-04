@@ -1,6 +1,6 @@
 {
   "Name": "VI Map Tracker",
-  "Version": "1.0.0.0",
+  "Version": "1.1.0.0",
   "Author": "VI Map Tracker",
   "Description": "Live counts and one-press actions for the local VI Map Tracker.",
   "UUID": "com.vimap.tracker",
@@ -11,6 +11,10 @@
   "CodePath": "bin/plugin.js",
   "Nodejs": { "Version": "20", "Debug": "disabled" },
   "PropertyInspectorPath": "pi/index.html",
+  "Profiles": [
+    { "Name": "profiles/vi-keys", "DeviceType": 0, "ReadOnly": false, "DontAutoSwitchWhenInstalled": true },
+    { "Name": "profiles/vi-plus", "DeviceType": 7, "ReadOnly": false, "DontAutoSwitchWhenInstalled": true }
+  ],
   "SDKVersion": 2,
   "Software": { "MinimumVersion": "6.5" },
   "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
@@ -32,6 +36,15 @@
       "Controllers": ["Keypad"],
       "SupportedInMultiActions": false,
       "States": [{ "Image": "imgs/key-type", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.vimap.tracker.target",
+      "Name": "Next target",
+      "Tooltip": "Next route stop, pinned marker or nearest one left: name, distance and direction. Press: fly to it",
+      "Icon": "imgs/target",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "States": [{ "Image": "imgs/key-target", "ShowTitle": false }]
     },
     {
       "UUID": "com.vimap.tracker.overall",

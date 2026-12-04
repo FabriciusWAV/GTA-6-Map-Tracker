@@ -52,7 +52,8 @@
     return {
       pct: +sh.pct.toFixed(2), pctSource: sh.psn ? 'psn' : 'estimate', estPct: +sc.pct.toFixed(2), reqDone: sc.done, reqTotal: sc.total,
       trophies: { done: trDone, total: tr.length, platinum: plat ? D.trophyProgress(plat).done : false },
-      cats: cats, groups: groups, last: last, session: App.Session ? App.Session.stats() : null, focus: App.Focus ? App.Focus.describe() : null, focusRef: App.Focus ? App.Focus.get() : null, track: trackables(), updatedAt: Date.now()
+      cats: cats, groups: groups, last: last, session: App.Session ? App.Session.stats() : null, focus: App.Focus ? App.Focus.describe() : null, focusRef: App.Focus ? App.Focus.get() : null,
+      target: App.Guide && App.Guide.keyTarget ? App.Guide.keyTarget() : null, track: trackables(), updatedAt: Date.now()
     };
   }
 
@@ -70,6 +71,12 @@
   if (App.PSN) App.PSN.subscribe(schedule);
   if (App.Session) App.Session.subscribe(schedule);
   setInterval(function () { if (!document.hidden) schedule(); }, 60000);   // keeps the session timer in OBS current
+  /* route / "I'm here" changes have no event: send when the next target changes */
+  var lastT = '';
+  setInterval(function () {
+    var t = App.Guide && App.Guide.keyTarget ? App.Guide.keyTarget() : null, k = t ? t.id + '|' + t.dist + '|' + t.stop : '';
+    if (k !== lastT) { lastT = k; schedule(); }
+  }, 1500);
   schedule();
   App.Live = { summary: summary, send: send,
     DEFAULT_CATS: ['cocaine-flamingos', 'basketball-hoops', 'stunts', 'waink-locations', 'illegal-operations'] };

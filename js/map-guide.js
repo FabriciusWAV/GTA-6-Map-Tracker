@@ -92,6 +92,36 @@ App.Guide = (function () {
     if (f && f.kind === 'sub' && f.itemId) { var p = D.get(f.itemId); if (p && !S.isFound(p.id)) return { it: p, why: 'Current task' }; }
     return null;
   }
+  /* what to go for next, for the Stream Deck "Next target" key and the overlay:
+     next route stop › pinned marker › nearest one left of the current task.
+     Distance and direction from "I'm here", else from the marker you ticked off last. */
+  function keyTarget() {
+    var t = target(), r = App.Route && App.Route.active && App.Route.active(), f = App.Focus && App.Focus.get();
+    if (!t && f && f.kind === 'sub') {
+      var from0 = fromPoint(), best = null, bd = Infinity;
+      D.items().forEach(function (i) {
+        if (i.subcategory !== f.id || S.isFound(i.id) || (App.UI && App.UI.kindHidden && App.UI.kindHidden(i))) return;
+        var d = from0 ? dist(from0, i.world) : 0; if (d < bd) { bd = d; best = i; }
+      });
+      if (best) t = { it: best, why: 'Nearest left' };
+    }
+    if (!t) return null;
+    var from = fromPoint(), out = { id: t.it.id, name: t.it.name, sub: t.it.subcategory, why: t.why };
+    if (t.why === 'Next stop' && r && !here) {                   // on a route: from the stop before it (or the route's start)
+      var prev = null; r.stops.forEach(function (id) { if (S.isFound(id) && D.get(id)) prev = D.get(id).world; });
+      from = prev || r.start || from;
+    }
+    if (from) { var m = dist(from, t.it.world); out.dist = Math.round(m); out.distText = fmtDist(m); out.bearing = Math.round(bearing(from, t.it.world)); out.from = here ? 'here' : t.why === 'Next stop' ? 'route' : 'last'; }
+    if (App.AreaView && App.AreaView.areaOf) out.area = App.AreaView.areaOf(t.it) || '';
+    if (t.why === 'Next stop' && r) { out.stop = r.stops.filter(function (id) { return S.isFound(id); }).length + 1; out.stops = r.stops.length; }
+    return out;
+  }
+  function fromPoint() {
+    if (here && isFinite(here.x)) return here;
+    var rec = S.recent(1)[0], it = rec && D.get(rec[0]);
+    return it ? it.world : null;
+  }
+
   function placeArrow() {
     var map = M.leaflet(); if (!map) return;
     var t = target(), el = map.getContainer();
@@ -129,5 +159,5 @@ App.Guide = (function () {
   }
   start();
 
-  return { context: context, setHere: setHere, nearest: nearest };
+  return { context: context, setHere: setHere, nearest: nearest, keyTarget: keyTarget };
 })();

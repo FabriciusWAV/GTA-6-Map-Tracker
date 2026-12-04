@@ -109,7 +109,7 @@ function api(req, res, rel) {
      Actions: see HOTKEY_ACTIONS (README ▸ Stream Deck lists what each one does). 
      Requests from web pages carry an Origin header and are refused unless they come from the tracker itself. */
   if (rel === '/api/hotkey' && req.method === 'POST') {
-    const HOTKEY_ACTIONS = /^(found|foundnext|next|undo|route|hide|areas|task|page-(map|dashboard|checklist|platinum|missing|overlay|play))$/;
+    const HOTKEY_ACTIONS = /^(found|foundnext|next|undo|route|hide|areas|task|target|page-(map|dashboard|checklist|platinum|missing|overlay|play))$/;
     const action = new URL(req.url, 'http://x').searchParams.get('action');
     if (!fromThisPc(req) || (req.headers.origin && !sameOrigin(req))) { res.writeHead(403, json).end('{"error":"origin"}'); return true; }
     if (!HOTKEY_ACTIONS.test(action || '')) { res.writeHead(400, json).end('{"error":"action"}'); return true; }

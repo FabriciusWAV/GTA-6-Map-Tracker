@@ -19,7 +19,8 @@ const LIVE = {
   cats: [{ id: 'stunts', name: 'Stunts <&>', group: 'Exploration', cur: 24, max: 300, color: '#24272e', fg: '#efb54d',
            glyph: '<svg class="gl" viewBox="0 0 24 24" fill="currentColor"><path d="M2 20 18 12v8Z"/></svg>' }],
   focus: { kind: 'sub', title: 'Stunts', cur: 24, max: 300, curText: '24', maxText: '300', icon: { color: '#24272e', fg: '#efb54d', svg: '' } },
-  focusRef: { kind: 'sub', id: 'stunts' }
+  focusRef: { kind: 'sub', id: 'stunts' },
+  target: { id: 'ign-1', name: 'The Wash Haus Knife Flight', sub: 'stunts', why: 'Next stop', dist: 420, distText: '420 m', bearing: 90, stop: 3, stops: 10 }
 };
 
 test('type key shows name, count and escapes text', () => {
@@ -38,6 +39,37 @@ test('action keys: task-aware and plain', () => {
   assert.match(R.overallKey(LIVE), /80%/);
   assert.match(R.overallKey(null), /tracker/);
   assert.match(R.dataUri('<svg/>'), /^data:image\/svg\+xml;base64,/);
+});
+
+test('next target, trophy card and ring', () => {
+  const svg = R.targetKey(LIVE);
+  assert.match(svg, /420 m/); assert.match(svg, /Stop 3 \/ 10/); assert.match(svg, /rotate\(90 12 12\)/);
+  assert.match(R.targetKey({ cats: [] }), /pin a task first/);
+  const tr = R.trophyKey({ name: 'A very long trophy name here', type: 'gold' });
+  assert.match(tr, /Gold/); assert.match(tr, /#d9ac4f/);
+  assert.deepEqual(R.wrap2('Grand Theft Auto VI Platinum', 16), ['Grand Theft Auto', 'VI Platinum']);
+  assert.match(R.ring(R.overallKey(LIVE), '#fff'), /stroke-width="7"\/><\/svg>$/);
+});
+
+test('ready-made profiles are valid zips with the plugin\'s actions', async () => {
+  const { buildProfile, LAYOUTS } = await import('../scripts/build-streamdeck-profiles.mjs');
+  for (const id of Object.keys(LAYOUTS)) {
+    const z = buildProfile(id);
+    assert.equal(z.readUInt32LE(0), 0x04034b50);
+    assert.equal(z.readUInt32LE(z.length - 22), 0x06054b50);
+    const names = [], jsons = [];
+    for (let o = 0; z.readUInt32LE(o) === 0x04034b50;) {
+      const nl = z.readUInt16LE(o + 26), sz = z.readUInt32LE(o + 18);
+      names.push(z.slice(o + 30, o + 30 + nl).toString()); jsons.push(JSON.parse(z.slice(o + 30 + nl, o + 30 + nl + sz).toString()));
+      o += 30 + nl + sz;
+    }
+    assert.match(names[0], /^[0-9a-f-]{36}\.sdProfile\/manifest\.json$/);
+    assert.match(names[1], /\.sdProfile\/Profiles\/[0-9A-F-]{36}\/manifest\.json$/);
+    const keys = jsons[1].Controllers[0].Actions;
+    assert.equal(Object.keys(keys).length, Object.keys(LAYOUTS[id].keys).length);
+    assert.ok(Object.values(keys).every((a) => a.UUID.startsWith('com.vimap.tracker.') && a.Plugin.UUID === 'com.vimap.tracker'));
+    assert.equal(jsons[0].Pages.Pages[0], names[1].split('/')[2].toLowerCase());
+  }
 });
 
 /* ---------- end to end ---------- */
@@ -88,6 +120,7 @@ test('plugin registers, draws keys from the live feed and presses call the track
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       res.write('event: trophy\ndata: {"name":"ignored"}\n\n');
       res.write('data: ' + JSON.stringify(LIVE) + '\n\n');
+      setTimeout(() => res.write('event: trophy\ndata: {"name":"Cunning Stunts","type":"silver"}\n\n'), 600);
       return;
     }
     if (req.url.startsWith('/api/hotkey') && req.method === 'POST') {
@@ -106,12 +139,19 @@ test('plugin registers, draws keys from the live feed and presses call the track
     sd.send({ event: 'didReceiveGlobalSettings', payload: { settings: { port: tracker.address().port } } });
     sd.send({ event: 'willAppear', action: 'com.vimap.tracker.type', context: 'K1', payload: { settings: { sub: 'stunts' } } });
     sd.send({ event: 'willAppear', action: 'com.vimap.tracker.action', context: 'K2', payload: { settings: { action: 'foundnext' } } });
+    sd.send({ event: 'willAppear', action: 'com.vimap.tracker.target', context: 'K3', payload: { settings: {} } });
+    sd.send({ event: 'willAppear', action: 'com.vimap.tracker.overall', context: 'K4', payload: { settings: {} } });
+    const img64 = (m) => Buffer.from(m.payload.image.split(',')[1], 'base64').toString();
+    await sd.wait((m) => m.event === 'setImage' && m.context === 'K3' && img64(m).includes('420 m'), 8000);
+    await sd.wait((m) => m.event === 'setImage' && m.context === 'K4' && img64(m).includes('Cunning Stunts'), 8000);
+    await sd.wait((m) => m.event === 'setImage' && m.context === 'K1' && img64(m).includes('#b9c0c9'), 8000);   // silver ring
     const img = await sd.wait((m) => m.event === 'setImage' && m.context === 'K1' && Buffer.from(m.payload.image.split(',')[1], 'base64').toString().includes('24 / 300'), 8000);
     assert.ok(img);
     sd.send({ event: 'keyDown', context: 'K1', action: 'com.vimap.tracker.type' });
     sd.send({ event: 'keyDown', context: 'K2', action: 'com.vimap.tracker.action' });
-    const t0 = Date.now(); while (presses.length < 2 && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 50));
-    assert.deepEqual(presses.map((p) => p.url).sort(), ['/api/hotkey?action=foundnext', '/api/hotkey?action=task&sub=stunts']);
+    sd.send({ event: 'keyDown', context: 'K3', action: 'com.vimap.tracker.target' });
+    const t0 = Date.now(); while (presses.length < 3 && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(presses.map((p) => p.url).sort(), ['/api/hotkey?action=foundnext', '/api/hotkey?action=target', '/api/hotkey?action=task&sub=stunts']);
     assert.ok(presses.every((p) => !p.origin), 'no Origin header, so the real server accepts it');
     assert.ok(!sd.got.some((m) => m.event === 'showAlert'), 'no alert on success');
   } finally {
