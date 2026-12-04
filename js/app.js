@@ -26,15 +26,7 @@
 
   var selected = null, view = 'map';
 
-  /* ---------------- personal notes per marker (backed up with the rest) ---------------- */
-  var LS_NOTES = 'gta6tracker.notes.v1';
-  function notes() { var o = U.lsGet(LS_NOTES, {}); return o && typeof o === 'object' ? o : {}; }
-  function noteOf(id) { return notes()[id] || ''; }
-  function setNote(id, text) {
-    var o = notes(); text = String(text || '').slice(0, 2000);
-    if (text.trim()) o[id] = text; else delete o[id];
-    U.lsSet(LS_NOTES, o); if (App.Backup) App.Backup.schedule();
-  }
+  var notes = App.Notes.all, noteOf = App.Notes.get, setNote = App.Notes.set;
   function itemLink(id) { return location.origin + location.pathname + '#map/' + encodeURIComponent(id); }
 
   /* "Needed": a type is finished when its 100% target is met AND no trophy still needs more of it.
@@ -331,100 +323,6 @@
     return u;
   }
 
-  /* ---------------- Shift + drag: mark every visible marker in a box ---------------- */
-  var boxPop = null;
-  function closeBoxPop() { if (boxPop) { boxPop.remove(); boxPop = null; } }
-  function boxSelect(b, pt) {
-    closeBoxPop();
-    var list = visible().filter(function (i) {
-      return D.tracked(i.subcategory) && i.world.x >= b.minX && i.world.x <= b.maxX && i.world.y >= b.minY && i.world.y <= b.maxY;
-    });
-    if (!list.length) { U.toast('No tracked markers in that box'); return; }
-    var nFound = list.filter(function (i) { return S.isFound(i.id); }).length, ids = list.map(function (i) { return i.id; });
-    var types = {}; list.forEach(function (i) { var n = D.sub(i.subcategory).name; types[n] = (types[n] || 0) + 1; });
-    boxPop = document.createElement('div');
-    boxPop.className = 'box-pop';
-    boxPop.innerHTML = '<b>' + list.length + ' marker' + (list.length === 1 ? '' : 's') + ' in the box</b>' +
-      '<small>' + Object.keys(types).sort(function (a, c) { return types[c] - types[a]; }).slice(0, 4).map(function (n) { return types[n] + '× ' + U.esc(n); }).join(' · ') +
-        (Object.keys(types).length > 4 ? ' …' : '') + '<br>' + nFound + ' found · ' + (list.length - nFound) + ' not found</small>' +
-      '<div class="box-btns">' + (nFound < list.length ? '<button data-box="1" class="primary">Mark all found</button>' : '') +
-        (nFound ? '<button data-box="0">Mark all not found</button>' : '') + '<button data-box="x">Cancel</button></div>';
-    var wrap = $('.map-wrap'); wrap.appendChild(boxPop);
-    var r = wrap.getBoundingClientRect();
-    boxPop.style.left = Math.max(8, Math.min(pt.x - r.left, r.width - boxPop.offsetWidth - 8)) + 'px';
-    boxPop.style.top = Math.max(8, Math.min(pt.y - r.top + 10, r.height - boxPop.offsetHeight - 8)) + 'px';
-    boxPop.onclick = function (e) {
-      var bt = e.target.closest('[data-box]'); if (!bt) return;
-      closeBoxPop(); if (bt.dataset.box === 'x') return;
-      var v = bt.dataset.box === '1', changed = S.setFoundMany(ids, v);
-      U.toast(changed.length + ' marked ' + (v ? 'found' : 'not found'), { label: 'Undo', fn: function () { undoLast(); } }, 7000);
-    };
-    var b0 = boxPop.querySelector('button'); if (b0) b0.focus();
-  }
-  document.addEventListener('keydown', function (e) { if (boxPop && e.key === 'Escape') { e.stopPropagation(); closeBoxPop(); } }, true);
-  document.addEventListener('mousedown', function (e) { if (boxPop && !boxPop.contains(e.target)) closeBoxPop(); });
-
-  /* ---------------- search ---------------- */
-  var sInput = $('#search'), sRes = $('#searchResults');
-  /* Search: every word must match (name, place, area, type, your note …). One typo per word is forgiven.
-     "flamingo: ocean" limits the search to types whose name contains "flamingo". */
-  function sNorm(t) { return String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); }
-  function near1(a, b) {                       // edit distance <= 1 (incl. one swap)
-    if (Math.abs(a.length - b.length) > 1) return false;
-    var i = 0, j = 0, diff = 0;
-    while (i < a.length && j < b.length) {
-      if (a[i] === b[j]) { i++; j++; continue; }
-      if (++diff > 1) return false;
-      if (a.length > b.length) i++; else if (b.length > a.length) j++;
-      else if (a[i + 1] === b[j] && a[i] === b[j + 1]) { i += 2; j += 2; } else { i++; j++; }
-    }
-    return diff + (a.length - i) + (b.length - j) <= 1;
-  }
-  function search(raw) {
-    var q = sNorm(raw).trim(), typeQ = null, m = q.match(/^([^:]{2,}):\s*(.*)$/);
-    if (m) { typeQ = m[1].trim(); q = m[2].trim(); }
-    var terms = q ? q.split(/\s+/) : [], nts = notes(), out = [];
-    if (!terms.length && !typeQ) return out;
-    D.items().forEach(function (i) {
-      if (!D.shown(i.subcategory)) return;
-      var s = D.sub(i.subcategory);
-      if (typeQ && sNorm(s.name + ' ' + s.id).indexOf(typeQ) < 0) return;
-      var area = App.AreaView ? App.AreaView.areaOf(i) : '', name = sNorm(i.name);
-      var hay = sNorm(i.name + ' ' + i.location + ' ' + area + ' ' + i.description + ' ' + s.name + ' ' + i.id + ' ' + (nts[i.id] || ''));
-      var score = 0, words = null;
-      for (var k = 0; k < terms.length; k++) {
-        var t = terms[k];
-        if (hay.indexOf(t) >= 0) { if (name.indexOf(t) < 0) score += 2; continue; }
-        if (t.length < 4) return;
-        words = words || hay.split(/[^a-z0-9]+/);
-        if (!words.some(function (w) { return w.length >= 3 && (near1(t, w) || (w.length > t.length && near1(t, w.slice(0, t.length)))); })) return;
-        score += 5;
-      }
-      if (terms.length && name.indexOf(terms[0]) === 0) score -= 1;
-      out.push({ i: i, score: score + (S.isFound(i.id) ? 3 : 0), area: area });
-    });
-    return out.sort(function (a, b) { return a.score - b.score || a.i.name.localeCompare(b.i.name, undefined, { numeric: true }); });
-  }
-  sInput.addEventListener('input', function () {
-    if (!sInput.value.trim()) { sRes.hidden = true; return; }
-    var all = search(sInput.value), hits = all.slice(0, 40);
-    sRes.hidden = false;
-    sRes.innerHTML = hits.length ? hits.map(function (h) {
-      var i = h.i, s = D.sub(i.subcategory), f = S.isFound(i.id);
-      return '<button data-id="' + U.esc(i.id) + '"' + (f ? ' class="is-found"' : '') + '>' + App.Icons.tile(App.Icons.look(s, i)) + '<span>' + U.esc(i.name) +
-        '<small>' + U.esc(s.name) + (h.area ? ' · ' + U.esc(h.area) : '') + (noteOf(i.id) ? ' · 📝' : '') + '</small></span>' + (f ? '<em title="Found">✓</em>' : '') + '</button>';
-    }).join('') + (all.length > hits.length ? '<p class="muted small pad">' + all.length + ' matches – type more to narrow it down</p>' : '')
-      : '<p class="muted small pad">No matches · tip: <code>flamingo: ocean</code> searches one type</p>';
-  });
-  sRes.addEventListener('click', function (e) {
-    var b = e.target.closest('button[data-id]'); if (!b) return;
-    sRes.hidden = true; reveal(b.dataset.id); closeSidebarMobile();
-  });
-  sInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { var b = sRes.querySelector('button[data-id]'); if (b) b.click(); }
-    if (e.key === 'Escape') { sInput.value = ''; sRes.hidden = true; }
-  });
-
   /* ---------------- editor ---------------- */
   var dlg = $('#editor'), form = $('#editorForm'), editing = null;
   function fillSubs(catId, subId) {
@@ -574,7 +472,7 @@
     if (e.key === 'k' || e.key === 'K') jumpBack();
     if (e.key === 'h' || e.key === 'H') setStatus(F.status === 'todo' ? 'all' : 'todo');
     if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey) setStatus(F.status === 'need' ? 'all' : 'need');
-    if (e.key === '/') { e.preventDefault(); sInput.focus(); }
+    if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
   });
 
   /* ---------------- sync: one DB drives every view ---------------- */
@@ -625,7 +523,7 @@
   M.init($('#map'), {
     onSelect: function (id) { select(id, false); },
     onPick: function (c) { openEditor(null, c); },
-    onBox: function (b, pt) { boxSelect(b, pt); },
+    onBox: function (b, pt) { if (App.BoxSelect) App.BoxSelect(b, pt); },
     onContext: function (c) { if (!M.isAddMode()) U.copy(c.x + ', ' + c.y, 'Copied coordinates'); },
     onCursor: function (c, z) { $('#cursorCoords').textContent = 'X ' + c.x + ' m  Y ' + c.y + ' m  ·  Z' + z.toFixed(2); },
     onLayer: function (name) { document.querySelectorAll('#layerSwitch button').forEach(function (b) { b.classList.toggle('on', b.dataset.layer === name); }); },
@@ -647,7 +545,8 @@
     view: function () { return view; },
     showSub: function (subId) { if (!F.subs.has(subId)) { F.subs.add(subId); saveF(); renderTree(); renderMap(); } },
     status: function () { return F.status; },
-    select: select, reveal: reveal, openEditor: openEditor, next: jumpNext, note: noteOf, undo: undoLast
+    select: select, reveal: reveal, openEditor: openEditor, next: jumpNext, note: noteOf, undo: undoLast, needed: needed,
+    visible: visible, closeSidebar: closeSidebarMobile
   };
 
   renderAll();

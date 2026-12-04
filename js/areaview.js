@@ -65,7 +65,8 @@ App.AreaView = (function () {
           return '<li>' + App.Icons.tile(App.Icons.look(x.sub), 'sm') + '<span class="av-nm">' + U.esc(x.sub.name) + '</span><b>' + x.list.length + '</b>' +
             '<button class="link" data-av-show="' + U.esc(x.sub.id) + '" title="Show these on the map">Show</button>' +
             '<button class="link" data-av-route="' + U.esc(x.sub.id) + '" title="Route through them, starting in ' + U.esc(cur) + '">Route</button></li>';
-        }).join('') + '</ul>' + '<button class="av-all-btn" data-av="showall">Show everything left here</button>'
+        }).join('') + '</ul>' + '<div class="av-all-row"><button class="av-all-btn" data-av="showall">Show everything left here</button>' +
+          '<button class="av-all-btn" data-av="routeall" title="One route through everything still needed for 100% in ' + U.esc(cur) + ', all types mixed">Route through all of it</button></div>'
           : '<p class="muted small">Nothing left to find here 🎉</p>') : '') +
         '<button class="av-more" data-av="list">' + (ui.showAll ? '▾' : '▸') + ' All areas (' + all.filter(function (x) { return x.left; }).length + ' with something left)</button>' +
         (ui.showAll ? '<ul class="av-list">' + all.map(function (x) {
@@ -85,6 +86,11 @@ App.AreaView = (function () {
     } else if (b.dataset.av === 'follow') { pinned = null; here = centreArea(); render(); draw(); }
     else if (b.dataset.av === 'list') { ui.showAll = !ui.showAll; save(); render(); }
     else if (b.dataset.av === 'showall') { T = tally(); a = T[current()]; Object.keys(a.subs).forEach(function (s) { App.UI.showSub(s); }); frameArea(a, null); }
+    else if (b.dataset.av === 'routeall') {
+      T = tally(); a = T[current()];
+      var ar = AREAS.filter(function (x) { return x.name === current(); })[0];
+      if (a && ar && App.Route) App.Route.start({ subs: Object.keys(a.subs), label: 'Everything in ' + a.name, area: a.name }, null, 20, ar.w);
+    }
     else if (b.dataset.avShow) { a = tally()[current()]; App.UI.showSub(b.dataset.avShow); frameArea(a, b.dataset.avShow); }
     else if (b.dataset.avRoute) {
       a = AREAS.filter(function (x) { return x.name === current(); })[0];

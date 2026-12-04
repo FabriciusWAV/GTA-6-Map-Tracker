@@ -862,3 +862,9 @@ span.act-undo { border: 0; }
 .qr-fig { margin: 14px 0; display: grid; justify-items: center; gap: 8px; }
 .qr-fig svg { width: 220px; height: 220px; border-radius: 8px; }
 .qr-fig code { font-size: 12px; word-break: break-all; }
+
+/* ---- Phase 4: multi-type routes ---- */
+.rt-multi { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: var(--accent); color: #fff; font: 700 12px var(--font); }
+.rt-list .mk-tile, .rt-list .tile { flex: none; }
+.av-all-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.av-all-row .av-all-btn { flex: 1; }

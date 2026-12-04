@@ -1,7 +1,8 @@
 /* ==========================================================================
    ROUTE PLANNER
    "Route to the nearest unfound" (marker panel / current task) plans a short
-   path through the N nearest unfound markers of one type:
+   path through the N nearest unfound markers of one type – or, from the Area
+   box, through everything still needed in one area (several types at once):
      nearest-neighbour order from the start point, then 2-opt to remove
      crossings (open path, start fixed). Straight-line distances in metres –
      the game's roads are not known, so treat it as an order, not a GPS.
@@ -12,17 +13,31 @@ App.Route = (function () {
   var U = App.util, D = App.Data, S = App.Store, M = App.Map;
   var LS = 'gta6tracker.route.v1', SIZES = [5, 10, 15, 20, 30];
   var st = U.lsGet(LS, null), layer = null, box = null, open = true;
-  if (st && (!st.sub || !D.sub(st.sub) || !Array.isArray(st.stops))) st = null;
+  if (st && st.sub && !st.subs) st.subs = [st.sub];                    // routes saved before multi-type routes
+  if (st && (!Array.isArray(st.subs) || !st.subs.length || !st.subs.every(function (s) { return D.sub(s); }) || !Array.isArray(st.stops))) st = null;
+  function label() { return st.label || (st.subs.length === 1 ? D.sub(st.subs[0]).name : st.subs.length + ' types'); }
+  /* what a route may visit: unfound markers of its types (and, for an area route, in that area and still needed) */
+  function candidates(spec) {
+    return D.items().filter(function (i) {
+      if (!i.world || S.isFound(i.id) || spec.subs.indexOf(i.subcategory) < 0) return false;
+      if (spec.area && (!App.AreaView || App.AreaView.areaOf(i) !== spec.area)) return false;
+      if (spec.area && App.UI && App.UI.needed && !App.UI.needed(i)) return false;
+      return true;
+    });
+  }
 
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   function fmt(m) { return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 10000 ? 1 : 0) + ' km'; }
   function save() { U.lsSet(LS, st); }
 
   /* ---------- planning ---------- */
-  function plan(sub, from, n) {
-    var cand = D.items().filter(function (i) { return i.subcategory === sub && !S.isFound(i.id) && i.world; });
+  function plan(spec, from, n) {
+    var cand = candidates(spec);
     cand.sort(function (a, b) { return dist(from, a.world) - dist(from, b.world); });
-    cand = cand.slice(0, n);
+    return order(from, cand.slice(0, n)).map(function (i) { return i.id; });
+  }
+  /* nearest neighbour from `from`, then 2-opt; items need .world {x, y}. Pure – tests/route.test.mjs uses it. */
+  function order(from, cand) {
     var order = [], pos = from, left = cand.slice();
     while (left.length) {                                   // nearest neighbour
       var bi = 0, bd = Infinity;
@@ -43,19 +58,22 @@ App.Route = (function () {
         }
       }
     }
-    return items.slice(1).map(function (i) { return i.id; });
+    return items.slice(1);
   }
   function reverse(a, i, k) { while (i < k) { var t = a[i]; a[i] = a[k]; a[k] = t; i++; k--; } }
 
-  function start(sub, fromId, n, fromWorld) {
+  /* start(subId | { subs: [...], label, area }, fromItemId, n, fromWorld) */
+  function start(what, fromId, n, fromWorld) {
+    var spec = typeof what === 'string' ? { subs: [what] } : what;
     var it = fromId && D.get(fromId);
     var from = it ? it.world : fromWorld && isFinite(fromWorld.x) ? { x: Math.round(fromWorld.x), y: Math.round(fromWorld.y) } : M.fromLL(M.leaflet().getCenter());
-    n = n || (st && st.n) || 10;
-    var stops = plan(sub, from, n);
-    if (!stops.length) { U.toast('Nothing left to find in ' + D.sub(sub).name + ' 🎉'); return; }
-    st = { sub: sub, n: n, start: { x: from.x, y: from.y }, stops: stops, at: Date.now() };
+    n = n || (st && st.n) || (spec.subs.length > 1 ? 15 : 10);
+    var stops = plan(spec, from, n);
+    var name = spec.label || (spec.subs.length === 1 ? D.sub(spec.subs[0]).name : 'these types');
+    if (!stops.length) { U.toast('Nothing left to find in ' + name + ' 🎉'); return; }
+    st = { subs: spec.subs, label: spec.label || '', area: spec.area || '', n: n, start: { x: from.x, y: from.y }, stops: stops, at: Date.now() };
     open = true; save();
-    if (App.UI) { App.UI.showSub(sub); if (App.UI.view() !== 'map') location.hash = '#map'; }
+    if (App.UI) { spec.subs.forEach(function (s) { App.UI.showSub(s); }); if (App.UI.view() !== 'map') location.hash = '#map'; }
     draw(); render();
     setTimeout(function () {
       M.invalidate();
@@ -67,8 +85,8 @@ App.Route = (function () {
     var found = st.stops.filter(function (id) { return S.isFound(id); });
     var last = found.length ? D.get(found[found.length - 1]) : null;   // continue from the last stop you ticked off
     var from = last ? last.world : st.start;
-    var stops = plan(st.sub, from, st.n);
-    if (!stops.length) { U.toast('Nothing left to find in ' + D.sub(st.sub).name + ' 🎉'); return; }
+    var stops = plan(st, from, st.n);
+    if (!stops.length) { U.toast('Nothing left to find in ' + label() + ' 🎉'); return; }
     st.start = { x: from.x, y: from.y }; st.stops = stops; st.at = Date.now(); save(); draw(); render();
     M.frame([{ world: from }].concat(stops.map(D.get).filter(Boolean)));
   }
@@ -113,7 +131,7 @@ App.Route = (function () {
       box.addEventListener('change', function (e) { if (e.target.id === 'rtN' && st) { st.n = +e.target.value; replan(); } });
     }
     if (!st) { box.hidden = true; box.innerHTML = ''; return; }
-    var sub = D.sub(st.sub), items = st.stops.map(D.get).filter(Boolean);
+    var multi = st.subs.length > 1, sub = D.sub(st.subs[0]), items = st.stops.map(D.get).filter(Boolean);
     var done = items.filter(function (i) { return S.isFound(i.id); }).length, nx = next();
     var pos = st.start, total = 0, left = 0, legs = items.map(function (it) {
       var d = dist(pos, it.world); pos = it.world; total += d; return d;
@@ -125,8 +143,8 @@ App.Route = (function () {
     box.hidden = false;
     box.classList.toggle('min', !open);
     box.innerHTML =
-      '<div class="rt-head">' + App.Icons.tile(App.Icons.look(sub), 'sm') +
-        '<div class="rt-t"><small>Route</small><b>' + U.esc(sub.name) + '</b></div>' +
+      '<div class="rt-head">' + (multi ? '<span class="rt-multi" aria-hidden="true">' + st.subs.length + '</span>' : App.Icons.tile(App.Icons.look(sub), 'sm')) +
+        '<div class="rt-t"><small>Route' + (multi ? ' · ' + st.subs.length + ' types' : '') + '</small><b>' + U.esc(label()) + '</b></div>' +
         '<span class="rt-cnt' + (complete ? ' ok' : '') + '">' + done + ' / ' + items.length + '</span>' +
         '<button class="rt-ic" data-rt="toggle" title="' + (open ? 'Collapse' : 'Expand') + '" aria-label="' + (open ? 'Collapse route' : 'Expand route') + '">' + (open ? '▾' : '▸') + '</button>' +
         '<button class="rt-ic" data-rt="clear" title="Clear route" aria-label="Clear route">✕</button></div>' +
@@ -136,6 +154,7 @@ App.Route = (function () {
           '<ol class="rt-list">' + items.map(function (it, i) {
             var f = S.isFound(it.id);
             return '<li class="' + (f ? 'done' : '') + (it.id === nx ? ' next' : '') + '"><button data-rt-go="' + U.esc(it.id) + '"><span class="rt-i">' + (f ? '✓' : i + 1) + '</span>' +
+              (multi ? App.Icons.tile(App.Icons.look(D.sub(it.subcategory), it), 'sm') : '') +
               '<span class="rt-nm">' + U.esc(it.name) + (it.approx ? ' <em title="Approximate position">≈</em>' : '') + '</span><small>' + fmt(legs[i]) + '</small></button></li>';
           }).join('') + '</ol>' +
           '<div class="rt-acts"><button class="rt-b primary" data-rt="next"' + (nx ? '' : ' disabled') + '>Go to next</button>' +
@@ -167,12 +186,12 @@ App.Route = (function () {
     refresh();
     if (ch && ch.type === 'found' && st.stops.indexOf(ch.id) >= 0 && S.isFound(ch.id)) {
       var nx = next();
-      if (!nx) U.toast('Route complete ✓ – ' + st.stops.length + ' ' + D.sub(st.sub).name);
+      if (!nx) U.toast('Route complete ✓ – ' + st.stops.length + ' ' + label());
     }
   });
   D.subscribe(refresh);
   /* wait for the map to exist (app.js runs M.init before us) */
   setTimeout(function () { draw(); render(); }, 0);
 
-  return { start: start, clear: clear, replan: replan, next: next, active: function () { return st; } };
+  return { start: start, clear: clear, replan: replan, next: next, order: order, active: function () { return st; } };
 })();

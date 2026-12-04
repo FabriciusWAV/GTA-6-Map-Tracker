@@ -1,0 +1,9 @@
+{
+  "name": "vi-map-tracker",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "start:lan": "node scripts/serve.mjs --lan",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
