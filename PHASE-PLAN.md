@@ -1,5 +1,7 @@
 # VI Map Tracker – faseplan (QoL først)
 
+> **Designmål:** siden skal være ultra clean, nærmest Apple-agtig – simpel men smart. Nye funktioner gemmes væk, indtil man skal bruge dem (hover, Ctrl+K, højreklik), i stedet for at blive flere knapper.
+
 Udgangspunkt (4. dec 2026): trackeren har allerede kort, 100%-checkliste, Platinum, "What's missing", ruteplanlægger, session-tæller, område-oversigt, OBS-overlay, PSN-sync og auto-backup. Planen bygger derfor mest videre på det, der findes, og fjerner små irritationer i det daglige brug.
 
 Størrelse: **S** = under en time · **M** = et par timer · **L** = en dag eller mere.
@@ -92,6 +94,20 @@ Allerede rettet: helt færdige klynger var en grøn klat uden tal – nu er de n
 | 6.4 | **Område-procenter på kortet** (knap ved Detailed/Poster, tast A): hvert område viser hvor meget der er klaret, farvet rød → grøn | Se hvor på kortet der er mest tilbage | M |
 | 6.5 | **Statusprik i toppen**: grøn = backup gemt, gul = gemmer, rød = server nede | Ved med det samme, om fremgangen er sikret | S |
 | 6.6 | **Solo-type**: Alt+klik (eller dobbeltklik) på en type i filteret viser kun den; igen for at få det hele tilbage | Hurtigt fokus uden "Hide all" + klik | S |
+
+## Fase 7 – Ro på designet (forslag)
+
+Fase 1–6 har tilføjet mange knapper, chips og bokse. Denne fase fjerner og samler i stedet for at tilføje.
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 7.1 | **Topbjælken**: kun Map · Dashboard · Checklist · Platinum · Missing; OBS Overlay og Play flyttes ind i en "⋯"-menu; tal-pillerne samles til én diskret statusknap | Fem faner og ét tal er nok at se på | M |
+| 7.2 | **Sidebaren**: søgning øverst, derefter kun typelisten; områdeboks, Quick mode, gemte visninger og status-knapperne foldes sammen til én linje hver eller flyttes til Ctrl+K | Kortet skal være hovedpersonen | M |
+| 7.3 | **Markørpanelet**: én tydelig hovedknap (Completed/Found); resten (næste, rute, kopiér link/koordinater, note) i en rolig række ikoner eller en "⋯"-menu | Ét valg ad gangen | M |
+| 7.4 | **Kortkontroller**: Detailed / Poster / Areas % samles i én lille lag-knap med menu | Mindre støj i hjørnet | S |
+| 7.5 | **Typografi og farver**: færre STORE BOGSTAVER, færre kanter, én accentfarve, ens afrunding og mere luft; emojis (📱 📍 🔥 🎉 👤) erstattes af enkle linje-ikoner | Det rolige, ensartede udtryk | M |
+| 7.6 | **Data & map tools** bliver et samlet "Indstillinger"-ark med grupper (Backup · Profiler · Telefon · Notifikationer · Markører) | Lang knapliste → overskuelige sektioner | M |
+| 7.7 | Kortere tekster overalt (beskeder, tooltips, knapper) | Simpelt sprog virker hurtigere | S |
 
 ---
 
