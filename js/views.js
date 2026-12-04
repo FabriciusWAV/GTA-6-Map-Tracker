@@ -167,11 +167,47 @@ App.Views = (function () {
       'import a JSON/CSV file on the Map tab, or enable the demo dataset to see the trackers in action.</div>';
   }
 
+  /* ---------------- progress per day + pace (dashboard) ---------------- */
+  function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function progressHtml() {
+    var found = S.get().found, perDay = {}, mapDay = {};
+    Object.keys(found).forEach(function (id) {
+      var k = dayKey(found[id]); perDay[k] = (perDay[k] || 0) + 1;
+      if (D.get(id)) mapDay[k] = (mapDay[k] || 0) + 1;
+    });
+    var days = [], today = new Date(); today.setHours(12, 0, 0, 0);
+    for (var i = 29; i >= 0; i--) { var d = new Date(today.getTime() - i * 864e5); days.push({ d: d, n: perDay[dayKey(d)] || 0, m: mapDay[dayKey(d)] || 0 }); }
+    var max = Math.max.apply(null, days.map(function (x) { return x.n; })) || 1;
+    /* pace: markers per day on the days you actually played (last 14 days) */
+    var recent = days.slice(-14).filter(function (x) { return x.m > 0; });
+    var pace = recent.length ? recent.reduce(function (a, x) { return a + x.m; }, 0) / recent.length : 0;
+    var left = 0;
+    D.completion().groups.forEach(function (g) { g.items.forEach(function (r) {
+      if (!r.sub || r.unit === 'percent') return;
+      var p = D.reqProgress(r); if (p.mapped) left += Math.max(0, Math.min(r.target, p.mapped) - Math.min(p.cur, r.target));
+    }); });
+    var eta = pace && left ? Math.ceil(left / pace) : 0;
+    var total30 = days.reduce(function (a, x) { return a + x.n; }, 0);
+    return '<h2 class="sec">Progress per day<span class="muted small"> · last 30 days · ' + total30 + ' ticked</span></h2>' +
+      '<div class="pg-wrap"><div class="pg-chart" role="img" aria-label="Markers and entries ticked per day, last 30 days">' +
+        days.map(function (x, i) {
+          var lbl = x.d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ': ' + x.n + ' ticked' + (x.m && x.m !== x.n ? ' (' + x.m + ' on the map)' : '');
+          return '<div class="pg-col" data-tip="' + U.esc(lbl) + '" tabindex="0">' +
+            (x.n ? '<i style="height:' + Math.max(4, x.n / max * 100) + '%"></i>' : '<i class="zero"></i>') +
+            (i % 7 === 2 || i === 29 ? '<span class="pg-x">' + (i === 29 ? 'today' : x.d.toLocaleDateString([], { day: 'numeric', month: 'short' })) + '</span>' : '') + '</div>';
+        }).join('') +
+      '<span class="pg-max">' + max + '</span></div>' +
+      '<div class="pg-side">' +
+        '<div class="stat"><b>' + (pace ? pace.toFixed(pace < 10 ? 1 : 0) : '–') + '</b><small>map markers per play day (last 14 days)</small></div>' +
+        '<div class="stat"><b>' + left + '</b><small>map markers still needed for 100%</small></div>' +
+        '<div class="stat"><b>' + (eta ? '≈ ' + eta : left ? '–' : '✓') + '</b><small>' + (eta ? 'play days at this pace' : left ? 'play a few days to get an estimate' : 'all map markers needed are found') + '</small></div>' +
+      '</div></div>';
+  }
+
   /* ---------------- dashboard ---------------- */
   function dashboard(el, ctx) {
     var o = D.overall(), pc = U.pct(o.found, o.total), sc = D.completionScore(), sh = D.shownPct();
     var tr = D.trophies(), trDone = tr.filter(function (t) { return D.trophyProgress(t).done; }).length;
-    var recent = S.recent(40).map(function (r) { return D.get(r[0]) && { it: D.get(r[0]), ts: r[1] }; }).filter(Boolean).slice(0, 8);
 
     el.innerHTML = '<div class="page-inner">' +
       '<h1>Dashboard</h1>' +
@@ -182,6 +218,7 @@ App.Views = (function () {
           '<div><b>Platinum</b><small>' + trDone + ' / ' + tr.length + ' trophies</small></div></div>' +
         '<div class="stat"><b>' + o.found + '</b><small>map locations found</small></div>' +
       '</div>' +
+      progressHtml() +
       '<h2 class="sec">Biggest remaining wins</h2>' +
       '<ul class="wins">' + biggestWins(8).map(function (w) {
         var sub = w.r.sub && D.sub(w.r.sub);
@@ -201,16 +238,13 @@ App.Views = (function () {
               '<span class="num' + (p.total && p.found === p.total ? ' done' : '') + '">' + p.found + ' / ' + p.total + '</span>' + bar(p.found, p.total) + '</li>';
           }).join('') + '</ul></div>';
       }).join('') + '</div>' +
-      '<h2 class="sec">Recently found</h2>' +
-      (recent.length ? '<ul class="recent">' + recent.map(function (r) {
-        var s = D.sub(r.it.subcategory);
-        return '<li><button class="link" data-reveal="' + U.esc(r.it.id) + '">' + App.Icons.tile(App.Icons.look(s)) + '' + U.esc(r.it.name) + '</button>' +
-          '<span class="muted small">' + U.esc(s.name) + ' · ' + U.timeAgo(r.ts) + '</span></li>';
-      }).join('') + '</ul>' : '<p class="muted">Nothing found yet — mark items on the map or in the checklist.</p>') +
+      '<h2 class="sec" id="activity">Activity<span class="muted small"> · your last changes, each can be undone</span></h2>' +
+      '<div class="act-box">' + (App.Activity ? App.Activity.html(60) : '') + '</div>' +
       '</div>';
 
     el.onclick = function (e) {
-      var f = e.target.closest('[data-frame]'), r = e.target.closest('[data-reveal]');
+      var f = e.target.closest('[data-frame]'), r = e.target.closest('[data-reveal]'), u = e.target.closest('[data-act-undo]');
+      if (u) { App.Activity.undo(+u.dataset.actUndo); return; }
       if (f) ctx.frameSub(f.dataset.frame);
       if (r) ctx.reveal(r.dataset.reveal);
     };
@@ -218,10 +252,43 @@ App.Views = (function () {
 
   /* ---------------- 100% checklist ---------------- */
   var CL = { q: '', status: 'all' }, openSubs = {};
+  var LS_CLF = 'gta6tracker.clFilter.v1', CLF = Object.assign({ q: '', hide: false }, U.lsGet(LS_CLF, {}), { q: '' });
+  function norm(t) { return String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); }
+  /* search + "hide completed" across requirements, missions and the checklists (works on the rendered DOM) */
+  function applyClFilter(el) {
+    var q = norm(CLF.q).trim(), hide = CLF.hide, terms = q ? q.split(/\s+/) : [];
+    function hit(text) { var t = norm(text); return terms.every(function (w) { return t.indexOf(w) >= 0; }); }
+    var shown = 0;
+    el.querySelectorAll('.cmp .req').forEach(function (li) {
+      var ok = !(hide && li.classList.contains('done')) && (!q || hit(li.querySelector('.req-main b').textContent));
+      li.hidden = !ok; if (ok) shown++;
+    });
+    el.querySelectorAll('.cmp .cmp-group').forEach(function (g) { g.hidden = !g.querySelector('.req:not([hidden])'); });
+    el.querySelectorAll('.cl-missions .ms-group').forEach(function (d) {
+      var groupHit = q && hit(d.querySelector('summary b').textContent), any = false;
+      d.querySelectorAll('li').forEach(function (li) {
+        var ok = !(hide && li.classList.contains('is-found')) && (!q || groupHit || hit(li.textContent));
+        li.hidden = !ok; if (ok) { any = true; shown++; }
+      });
+      d.hidden = !any;
+      if (q && any && !d.dataset.qOpen) { d.dataset.qOpen = d.open ? 'was' : 'auto'; d.open = true; }
+      if (!q && d.dataset.qOpen) { if (d.dataset.qOpen === 'auto') d.open = false; delete d.dataset.qOpen; }
+    });
+    el.querySelectorAll('.cl-missions .ms-block').forEach(function (b) { b.hidden = !b.querySelector('.ms-group:not([hidden])'); });
+    el.querySelectorAll('.cl-plat .plat-list li').forEach(function (li) {
+      var ok = !(hide && li.classList.contains('done')) && (!q || hit(li.textContent));
+      li.hidden = !ok; if (ok) shown++;
+    });
+    var pl = el.querySelector('.cl-plat .cmp-group'); if (pl) pl.hidden = !pl.querySelector('li:not([hidden])');
+    var info = el.querySelector('.clf-info');
+    if (info) info.textContent = q || hide ? shown + ' shown' : '';
+  }
   function checklist(el, ctx) {
     if (!el.querySelector('.cl-list')) {
       el.innerHTML = '<div class="page-inner">' +
         '<h1>100% Completion Checklist</h1>' +
+        '<div class="clf-bar"><input type="search" class="clf-q" placeholder="Search requirements, missions, challenges, weapons…  ( / )" aria-label="Search the checklist">' +
+          '<label class="switch"><input type="checkbox" class="clf-hide"> Hide completed</label><span class="clf-info muted small"></span></div>' +
         '<nav class="jump" aria-label="Sections"><a href="#" data-jump="cmp-top">Requirements</a><a href="#" data-jump="missions">Story</a>' +
           '<a href="#" data-jump="optional-missions">Optional</a>' +
           (window.GTA_CHECKLISTS ? Object.keys(window.GTA_CHECKLISTS.lists).map(function (k) { return '<a href="#" data-jump="cl-' + k + '">' + U.esc(window.GTA_CHECKLISTS.lists[k].title) + '</a>'; }).join('') : '') +
@@ -239,6 +306,16 @@ App.Views = (function () {
         var j = e.target.closest('[data-jump]'); if (!j) return;
         e.preventDefault(); var t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+      var fq = el.querySelector('.clf-q'), fh = el.querySelector('.clf-hide');
+      fq.value = CLF.q; fh.checked = CLF.hide;
+      fq.oninput = function () {
+        CLF.q = fq.value;
+        /* the same words also filter the Locations checklist below */
+        CL.q = fq.value.trim().toLowerCase(); var ls = el.querySelector('.cl-search'); if (ls) ls.value = fq.value;
+        applyClFilter(el); list(el);
+      };
+      fq.onkeydown = function (e) { if (e.key === 'Escape') { fq.value = ''; fq.oninput(); } };
+      fh.onchange = function () { CLF.hide = fh.checked; U.lsSet(LS_CLF, { hide: CLF.hide }); applyClFilter(el); };
       var inp = el.querySelector('.cl-search');
       inp.value = CL.q;
       inp.oninput = function () { CL.q = inp.value.trim().toLowerCase(); list(el); };
@@ -257,6 +334,7 @@ App.Views = (function () {
     el.querySelector('.cl-plat').innerHTML = platHtml();
     el.querySelector('.cl-note').innerHTML = emptyNote();
     list(el);
+    applyClFilter(el);
   }
   function list(el) {
     el.querySelectorAll('.cl-seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === CL.status); });
@@ -291,7 +369,7 @@ App.Views = (function () {
   }
 
   /* ---------------- platinum tracker (roadmap) ---------------- */
-  var LS_SPOIL = 'gta6tracker.hideSpoilers.v1', showDone = false;
+  var LS_SPOIL = 'gta6tracker.hideSpoilers.v1', showDone = false, PLQ = '';
   /* how a trophy is tracked + where to work on it */
   function tracking(t) {
     var r = t.requirement || { type: 'manual' }, req, sub;
@@ -314,8 +392,19 @@ App.Views = (function () {
     }
   }
 
+  function platFilter(el) {
+    var terms = norm(PLQ).trim().split(/\s+/).filter(Boolean), n = 0;
+    el.querySelectorAll('li.trophy').forEach(function (li) {
+      var t = norm(li.textContent), ok = terms.every(function (w) { return t.indexOf(w) >= 0; });
+      li.hidden = !ok; if (ok) n++;
+    });
+    el.querySelectorAll('.pl-sec, .pl-done').forEach(function (s) { s.hidden = !!terms.length && !s.querySelector('li.trophy:not([hidden])'); });
+    var dd = el.querySelector('.pl-done'); if (dd && terms.length && !dd.hidden) dd.open = true;
+    var info = el.querySelector('.plf-info'); if (info) info.textContent = terms.length ? n + ' match' + (n === 1 ? '' : 'es') : '';
+  }
   function platinum(el, ctx) {
     var hide = U.lsGet(LS_SPOIL, false);
+    var ae = document.activeElement, hadFocus = ae && ae.classList && ae.classList.contains('plf-q'), caret = hadFocus ? ae.selectionStart : 0;
     var all = D.trophies().map(function (t) { return { t: t, p: D.trophyProgress(t), k: tracking(t) }; });
     var plat = all.filter(function (x) { return (x.t.requirement || {}).type === 'allTrophies'; })[0];
     var rest = all.filter(function (x) { return x !== plat; });
@@ -372,6 +461,7 @@ App.Views = (function () {
         '<div class="stat"><b>' + D.completionScore().pct.toFixed(1) + '%</b><small>100% estimate (A Long Road)</small></div>' +
       '</div>' +
       (App.PSN ? App.PSN.cardHtml() : '') +
+      '<div class="clf-bar"><input type="search" class="plf-q" placeholder="Search trophies…  ( / )" aria-label="Search trophies" value="' + U.esc(PLQ) + '"><span class="plf-info muted small"></span></div>' +
       '<label class="switch pl-spoil"><input type="checkbox" id="plSpoil"' + (hide ? ' checked' : '') + '> Hide names of hidden story trophies (spoilers)</label>' +
       section('Missable – do these first', missable, 'Only trophies that can be locked out. Missable optional missions are listed on the 100% Checklist.', 'pl-missable') +
       section('In progress – tracked automatically', tracked, 'Updates from the map, the mission lists and the 100% checklist. Closest to done first.') +
@@ -397,11 +487,17 @@ App.Views = (function () {
       if (r) { var li = r.closest('li'); li.classList.remove('masked'); var x = all.filter(function (y) { return y.t.id === r.dataset.revealT; })[0];
         if (x) { li.outerHTML = card({ t: Object.assign({}, x.t, { hidden: false }), p: x.p, k: x.k }); } }
     };
-    var dd = el.querySelector('.pl-done'); if (dd) dd.addEventListener('toggle', function () { showDone = dd.open; });
+    var dd = el.querySelector('.pl-done'); if (dd) dd.addEventListener('toggle', function () { if (!PLQ.trim()) showDone = dd.open; });
+    var pq = el.querySelector('.plf-q');
+    pq.oninput = function () { PLQ = pq.value; platFilter(el); };
+    pq.onkeydown = function (e) { if (e.key === 'Escape') { pq.value = ''; pq.oninput(); } };
+    if (hadFocus) { pq.focus(); pq.setSelectionRange(caret, caret); }
+    platFilter(el);
   }
 
   /* ---------------- what's missing (everything between you and 100% + Platinum) ---------------- */
-  var MS_UI = { show: 'all', sort: 'close' };
+  var LS_MS = 'gta6tracker.missing.v1';
+  var MS_UI = Object.assign({ show: 'all', sort: 'close' }, U.lsGet(LS_MS, {}));
   function missing(el, ctx) {
     var sh = D.shownPct(), hide = U.lsGet(LS_SPOIL, false), rows = [], byReq = {}, bySub = {}, nPlat = 0;
     D.completion().groups.forEach(function (g) { g.items.forEach(function (r) {
@@ -468,7 +564,7 @@ App.Views = (function () {
       '</div>';
     el.onclick = function (e) {
       var s = e.target.closest('[data-ms] button');
-      if (s) { MS_UI[s.parentNode.dataset.ms] = s.dataset.v; missing(el, ctx); return; }
+      if (s) { MS_UI[s.parentNode.dataset.ms] = s.dataset.v; U.lsSet(LS_MS, MS_UI); missing(el, ctx); return; }
       var f = e.target.closest('[data-frame]'), j = e.target.closest('[data-jump]'), q = e.target.closest('[data-req-go]');
       if (f) ctx.frameSub(f.dataset.frame);
       else if (e.target.closest('[data-plat]')) location.hash = '#platinum';

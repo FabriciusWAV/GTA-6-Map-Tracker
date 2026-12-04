@@ -76,6 +76,19 @@ App.Store = (function () {
       save(); emit({ type: 'found', id: id, value: !!v });
     },
     toggle: function (id) { this.setFound(id, !this.isFound(id)); },
+    /* many at once (area selection): one save, one change event { type: 'foundMany', ids, value } */
+    setFoundMany: function (ids, v) {
+      var now = Date.now(), changed = [];
+      ids.forEach(function (id) {
+        if (!!state.found[id] === !!v) return;
+        if (v) { state.found[id] = now; delete state.removed['f:' + id]; }
+        else { delete state.found[id]; state.removed['f:' + id] = now; }
+        changed.push(id);
+      });
+      if (!changed.length) return changed;
+      save(); emit({ type: 'foundMany', ids: changed, value: !!v });
+      return changed;
+    },
     recent: function (n) {
       return Object.keys(state.found).map(function (k) { return [k, state.found[k]]; })
         .sort(function (a, b) { return b[1] - a[1]; }).slice(0, n);

@@ -4,7 +4,7 @@
 (function () {
   var GROUPS = [
     ['Map', [
-      ['/', 'Search markers'],
+      ['/', 'Search markers · e.g. flamingo: ocean'],
       ['F', 'Mark the selected marker found / not found'],
       ['Shift + F', 'Mark found and fly to the nearest unfound of the same type'],
       ['J', 'Fly to the nearest unfound of the same type (or your current task)'],
@@ -13,9 +13,11 @@
       ['H', 'Hide found markers (To do) / show all'],
       ['N', 'Needed: only what still counts for 100% and the Platinum'],
       ['Esc', 'Close the marker panel'],
+      ['Shift + drag', 'Draw a box: mark every visible marker in it found / not found'],
       ['Right-click', 'Copy the coordinates under the cursor']
     ]],
     ['Everywhere', [
+      ['/', 'Search (map, checklist and Platinum pages)'],
       ['Alt + 1 – 6', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS'],
       ['?', 'This list']
     ]],

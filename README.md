@@ -36,6 +36,10 @@ Press **?** (or the ? button in the top bar) for all keyboard shortcuts: `/` sea
 
 The map reopens where you left it. Every marker has its own link (`#map/<marker-id>`, *Copy link* in the panel) and a **My note** field; notes are searchable and backed up. Right-click the map to copy the coordinates under the cursor.
 
+**Search** forgives one typo per word and also matches the area and your notes. Start with a type to narrow it down: `flamingo: ocean`. **Shift + drag** a box on the map to mark every visible marker in it found (or not found) at once; Ctrl+Z undoes the whole box.
+
+The **Dashboard** shows a bar per day for the last 30 days, your pace (map markers per play day) and roughly how many play days the remaining 100% markers take. Below it, the **Activity** list shows your last 200 changes (markers, area boxes, trophies, counters), each with its own Undo. The 100% Checklist and Platinum pages have a search bar (`/`), and the checklist can hide everything completed. *What's missing* remembers its filter and sort.
+
 Leaflet and the fonts are stored in `vendor/`, and the service worker keeps a copy of the app, so the tracker opens without internet.
 
 ## What's missing

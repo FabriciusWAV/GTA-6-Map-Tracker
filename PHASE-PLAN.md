@@ -28,7 +28,7 @@ Størrelse: **S** = under en time · **M** = et par timer · **L** = en dag elle
 | 1.7 | Fanegenveje: `Alt+1…6` til Map / Dashboard / Checklist / Platinum / Missing / OBS. Tilføj dem i `?`-listen | Hurtig navigation uden mus | S |
 | 1.8 | Kopiér koordinater (X/Y): højreklik på kortet, eller klik på X/Y i panelet | Nyttigt til egne markører og fejlrapporter | S |
 
-## Fase 2 – Lister, søgning og overblik
+## Fase 2 – Lister, søgning og overblik ✅ færdig 4. dec 2026
 
 | # | Ændring | Hvorfor | Str. |
 |---|---|---|---|

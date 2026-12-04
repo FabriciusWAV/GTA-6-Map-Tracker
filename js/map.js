@@ -166,6 +166,29 @@ App.Map = (function () {
     });
     map.on('mousemove', function (e) { handlers.onCursor && handlers.onCursor(fromLL(e.latlng), map.getZoom()); });
     map.on('contextmenu', function (e) { handlers.onContext && handlers.onContext(fromLL(e.latlng)); });
+    /* Shift + drag draws a box (instead of Leaflet's box zoom); handlers.onBox gets its world bounds */
+    map.boxZoom.disable();
+    el.addEventListener('mousedown', function (e) {
+      if (!e.shiftKey || e.button !== 0 || !handlers.onBox || pickFn || addMode) return;
+      e.preventDefault(); e.stopPropagation();
+      var r0 = el.getBoundingClientRect(), x0 = e.clientX - r0.left, y0 = e.clientY - r0.top;
+      var box = document.createElement('div'); box.className = 'sel-box'; el.appendChild(box);
+      map.dragging.disable();
+      function mv(ev) {
+        var x = ev.clientX - r0.left, y = ev.clientY - r0.top;
+        box.style.left = Math.min(x, x0) + 'px'; box.style.top = Math.min(y, y0) + 'px';
+        box.style.width = Math.abs(x - x0) + 'px'; box.style.height = Math.abs(y - y0) + 'px';
+      }
+      function up(ev) {
+        document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up);
+        box.remove(); map.dragging.enable();
+        var x = ev.clientX - r0.left, y = ev.clientY - r0.top;
+        if (Math.abs(x - x0) < 6 || Math.abs(y - y0) < 6) return;
+        var a = fromLL(map.containerPointToLatLng([x0, y0])), b = fromLL(map.containerPointToLatLng([x, y]));
+        handlers.onBox({ minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y) }, { x: ev.clientX, y: ev.clientY });
+      }
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    }, true);
     ['wheel', 'mousedown', 'touchstart'].forEach(function (ev) {
       el.addEventListener(ev, function () { touched = true; }, { passive: true });
     });

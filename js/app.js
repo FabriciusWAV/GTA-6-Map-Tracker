@@ -316,34 +316,104 @@
   /* ---------------- undo history (Ctrl+Z) for found / not found ---------------- */
   var undoStack = [], undoing = false;
   S.subscribe(function (ch) {
-    if (ch.type !== 'found' || undoing) return;
-    undoStack.push({ id: ch.id, value: ch.value }); if (undoStack.length > 50) undoStack.shift();
+    if ((ch.type !== 'found' && ch.type !== 'foundMany') || undoing) return;
+    undoStack.push(ch.type === 'found' ? { id: ch.id, value: ch.value } : { ids: ch.ids, value: ch.value }); if (undoStack.length > 50) undoStack.shift();
   });
   function undoLast() {
     var u = undoStack.pop();
     if (!u) { U.toast('Nothing to undo'); return; }
-    undoing = true; S.setFound(u.id, !u.value); undoing = false;
+    undoing = true;
+    if (u.ids) S.setFoundMany(u.ids, !u.value); else S.setFound(u.id, !u.value);
+    undoing = false;
+    if (u.ids) { U.toast('Undone: ' + u.ids.length + ' markers marked ' + (u.value ? 'found' : 'not found') + (undoStack.length ? ' (' + undoStack.length + ' more)' : '')); return; }
     var it = D.get(u.id);
     U.toast('Undone: ' + (u.value ? 'found' : 'not found') + (it ? ' – ' + it.name : '') + (undoStack.length ? ' (' + undoStack.length + ' more)' : ''));
   }
 
+  /* ---------------- Shift + drag: mark every visible marker in a box ---------------- */
+  var boxPop = null;
+  function closeBoxPop() { if (boxPop) { boxPop.remove(); boxPop = null; } }
+  function boxSelect(b, pt) {
+    closeBoxPop();
+    var list = visible().filter(function (i) {
+      return D.tracked(i.subcategory) && i.world.x >= b.minX && i.world.x <= b.maxX && i.world.y >= b.minY && i.world.y <= b.maxY;
+    });
+    if (!list.length) { U.toast('No tracked markers in that box'); return; }
+    var nFound = list.filter(function (i) { return S.isFound(i.id); }).length, ids = list.map(function (i) { return i.id; });
+    var types = {}; list.forEach(function (i) { var n = D.sub(i.subcategory).name; types[n] = (types[n] || 0) + 1; });
+    boxPop = document.createElement('div');
+    boxPop.className = 'box-pop';
+    boxPop.innerHTML = '<b>' + list.length + ' marker' + (list.length === 1 ? '' : 's') + ' in the box</b>' +
+      '<small>' + Object.keys(types).sort(function (a, c) { return types[c] - types[a]; }).slice(0, 4).map(function (n) { return types[n] + '× ' + U.esc(n); }).join(' · ') +
+        (Object.keys(types).length > 4 ? ' …' : '') + '<br>' + nFound + ' found · ' + (list.length - nFound) + ' not found</small>' +
+      '<div class="box-btns">' + (nFound < list.length ? '<button data-box="1" class="primary">Mark all found</button>' : '') +
+        (nFound ? '<button data-box="0">Mark all not found</button>' : '') + '<button data-box="x">Cancel</button></div>';
+    var wrap = $('.map-wrap'); wrap.appendChild(boxPop);
+    var r = wrap.getBoundingClientRect();
+    boxPop.style.left = Math.max(8, Math.min(pt.x - r.left, r.width - boxPop.offsetWidth - 8)) + 'px';
+    boxPop.style.top = Math.max(8, Math.min(pt.y - r.top + 10, r.height - boxPop.offsetHeight - 8)) + 'px';
+    boxPop.onclick = function (e) {
+      var bt = e.target.closest('[data-box]'); if (!bt) return;
+      closeBoxPop(); if (bt.dataset.box === 'x') return;
+      var v = bt.dataset.box === '1', changed = S.setFoundMany(ids, v);
+      U.toast(changed.length + ' marked ' + (v ? 'found' : 'not found'), { label: 'Undo', fn: function () { undoLast(); } }, 7000);
+    };
+    var b0 = boxPop.querySelector('button'); if (b0) b0.focus();
+  }
+  document.addEventListener('keydown', function (e) { if (boxPop && e.key === 'Escape') { e.stopPropagation(); closeBoxPop(); } }, true);
+  document.addEventListener('mousedown', function (e) { if (boxPop && !boxPop.contains(e.target)) closeBoxPop(); });
+
   /* ---------------- search ---------------- */
   var sInput = $('#search'), sRes = $('#searchResults');
-  sInput.addEventListener('input', function () {
-    var q = sInput.value.trim().toLowerCase();
-    if (!q) { sRes.hidden = true; return; }
-    var nts = notes();
-    var hits = D.items().filter(function (i) {
-      if (!D.shown(i.subcategory)) return false;
+  /* Search: every word must match (name, place, area, type, your note …). One typo per word is forgiven.
+     "flamingo: ocean" limits the search to types whose name contains "flamingo". */
+  function sNorm(t) { return String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); }
+  function near1(a, b) {                       // edit distance <= 1 (incl. one swap)
+    if (Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, j = 0, diff = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++diff > 1) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++;
+      else if (a[i + 1] === b[j] && a[i] === b[j + 1]) { i += 2; j += 2; } else { i++; j++; }
+    }
+    return diff + (a.length - i) + (b.length - j) <= 1;
+  }
+  function search(raw) {
+    var q = sNorm(raw).trim(), typeQ = null, m = q.match(/^([^:]{2,}):\s*(.*)$/);
+    if (m) { typeQ = m[1].trim(); q = m[2].trim(); }
+    var terms = q ? q.split(/\s+/) : [], nts = notes(), out = [];
+    if (!terms.length && !typeQ) return out;
+    D.items().forEach(function (i) {
+      if (!D.shown(i.subcategory)) return;
       var s = D.sub(i.subcategory);
-      return (i.name + ' ' + i.location + ' ' + i.description + ' ' + s.name + ' ' + i.id + ' ' + (nts[i.id] || '')).toLowerCase().indexOf(q) >= 0;
-    }).slice(0, 30);
+      if (typeQ && sNorm(s.name + ' ' + s.id).indexOf(typeQ) < 0) return;
+      var area = App.AreaView ? App.AreaView.areaOf(i) : '', name = sNorm(i.name);
+      var hay = sNorm(i.name + ' ' + i.location + ' ' + area + ' ' + i.description + ' ' + s.name + ' ' + i.id + ' ' + (nts[i.id] || ''));
+      var score = 0, words = null;
+      for (var k = 0; k < terms.length; k++) {
+        var t = terms[k];
+        if (hay.indexOf(t) >= 0) { if (name.indexOf(t) < 0) score += 2; continue; }
+        if (t.length < 4) return;
+        words = words || hay.split(/[^a-z0-9]+/);
+        if (!words.some(function (w) { return w.length >= 3 && (near1(t, w) || (w.length > t.length && near1(t, w.slice(0, t.length)))); })) return;
+        score += 5;
+      }
+      if (terms.length && name.indexOf(terms[0]) === 0) score -= 1;
+      out.push({ i: i, score: score + (S.isFound(i.id) ? 3 : 0), area: area });
+    });
+    return out.sort(function (a, b) { return a.score - b.score || a.i.name.localeCompare(b.i.name, undefined, { numeric: true }); });
+  }
+  sInput.addEventListener('input', function () {
+    if (!sInput.value.trim()) { sRes.hidden = true; return; }
+    var all = search(sInput.value), hits = all.slice(0, 40);
     sRes.hidden = false;
-    sRes.innerHTML = hits.length ? hits.map(function (i) {
-      var s = D.sub(i.subcategory), c = D.cat(i.category);
-      return '<button data-id="' + U.esc(i.id) + '">' + App.Icons.tile(App.Icons.look(s, i)) + '<span>' + U.esc(i.name) +
-        '<small>' + U.esc(s.name) + (i.location ? ' · ' + U.esc(i.location) : '') + '</small></span>' + (S.isFound(i.id) ? '<em>✓</em>' : '') + '</button>';
-    }).join('') : '<p class="muted small pad">No matches</p>';
+    sRes.innerHTML = hits.length ? hits.map(function (h) {
+      var i = h.i, s = D.sub(i.subcategory), f = S.isFound(i.id);
+      return '<button data-id="' + U.esc(i.id) + '"' + (f ? ' class="is-found"' : '') + '>' + App.Icons.tile(App.Icons.look(s, i)) + '<span>' + U.esc(i.name) +
+        '<small>' + U.esc(s.name) + (h.area ? ' · ' + U.esc(h.area) : '') + (noteOf(i.id) ? ' · 📝' : '') + '</small></span>' + (f ? '<em title="Found">✓</em>' : '') + '</button>';
+    }).join('') + (all.length > hits.length ? '<p class="muted small pad">' + all.length + ' matches – type more to narrow it down</p>' : '')
+      : '<p class="muted small pad">No matches · tip: <code>flamingo: ocean</code> searches one type</p>';
   });
   sRes.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-id]'); if (!b) return;
@@ -493,6 +563,9 @@
     var quick = document.body.classList.contains('quick-on');
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !quick) { e.preventDefault(); undoLast(); return; }
     if (e.key === 'Escape') { if (M.isAddMode()) M.setAddMode(false); else select(null); }
+    if (e.key === '/' && (view === 'checklist' || view === 'platinum')) {
+      var pq = document.querySelector(view === 'checklist' ? '.clf-q' : '.plf-q'); if (pq) { e.preventDefault(); pq.focus(); pq.select(); } return;
+    }
     if (view !== 'map' || e.ctrlKey || e.metaKey) return;
     if (e.key === 'F' && e.shiftKey && selected) { foundAndNext(); return; }
     if ((e.key === 'f' || e.key === 'F') && selected) S.toggle(selected);
@@ -509,6 +582,7 @@
     renderTree(); renderMap(); renderPanel(); renderPill(); renderStatus(); renderDataErrors(); renderPage();
   }
   App.Images.subscribe(function (id) { if (id === selected || id == null) renderPanel(); });
+  if (App.Activity) App.Activity.subscribe(function () { if (view === 'dashboard') renderPage(); });
 
   /* current task (OBS overlay) – indicator under the title + re-render pins */
   function renderFocusBar() {
@@ -550,6 +624,7 @@
   M.init($('#map'), {
     onSelect: function (id) { select(id, false); },
     onPick: function (c) { openEditor(null, c); },
+    onBox: function (b, pt) { boxSelect(b, pt); },
     onContext: function (c) { if (!M.isAddMode()) U.copy(c.x + ', ' + c.y, 'Copied coordinates'); },
     onCursor: function (c, z) { $('#cursorCoords').textContent = 'X ' + c.x + ' m  Y ' + c.y + ' m  ·  Z' + z.toFixed(2); },
     onLayer: function (name) { document.querySelectorAll('#layerSwitch button').forEach(function (b) { b.classList.toggle('on', b.dataset.layer === name); }); },
