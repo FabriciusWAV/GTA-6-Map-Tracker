@@ -34,18 +34,24 @@
   function apply(b) {
     Object.keys(KEYS).forEach(function (k) { if (b[k] != null) U.lsSet(KEYS[k], b[k]); });
   }
-  function status(t) { var el = $('#backupStatus'); if (el) el.textContent = t; }
+  /* status text in Data & map tools + the dot in the header: ok (green) · busy (amber) · off / down (red) */
+  function status(t, state) {
+    var el = $('#backupStatus'); if (el) el.textContent = t;
+    var d = $('#bkDot'); if (d) { d.dataset.state = state || 'ok'; d.title = t + ' – click for backup options'; }
+  }
   function when(ts) { return new Date(ts).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
 
   function save() {
     if (!available) return Promise.resolve();
+    var d = $('#bkDot'); if (d) d.dataset.state = 'busy';
     return fetch('api/backup' + PQ(), { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Client-Id': CLIENT }, body: JSON.stringify(collect()) })
       .then(function (r) {
-        if (r.status === 404 || r.status === 405) { available = false; status('Auto-backup off – start scripts/serve.mjs'); return; }
+        if (r.status === 404 || r.status === 405) { available = false; status('Auto-backup off – start scripts/serve.mjs', 'off'); return; }
+        if (!r.ok) { status('Auto-backup failed (' + r.status + ') – your progress is still saved in this browser', 'down'); return; }
         if (r.ok) { lastSaved = Date.now(); status('Auto-backup: saved ' + when(lastSaved)); return r.json(); }
       })
       .then(function (j) { if (j && j.progress && S.mergeIn(j.progress)) U.toast('Progress synced from another browser'); })
-      .catch(function () { status('Auto-backup: server not reachable – your progress is still saved in this browser'); });
+      .catch(function () { status('Auto-backup: server not reachable – your progress is still saved in this browser', 'down'); });
   }
   function schedule() { clearTimeout(timer); timer = setTimeout(save, 1000); }
   App.Backup = { schedule: schedule, client: CLIENT, saveNow: function () { clearTimeout(timer); return save(); } };
@@ -72,7 +78,15 @@
     if (App.Images) App.Images.subscribe(schedule);
     if (App.Focus) App.Focus.subscribe(schedule);
     if (!isEmpty(local)) schedule();
-  }).catch(function () { available = false; status('Auto-backup off – start scripts/serve.mjs'); });
+  }).catch(function () { available = false; status('Auto-backup off – start scripts/serve.mjs', 'off'); });
+  /* the dot opens Data & map tools at the backup buttons */
+  var dot = $('#bkDot');
+  if (dot) dot.onclick = function () {
+    if (App.UI && App.UI.view() !== 'map') location.hash = '#map';
+    var t = $('#tools'); if (t) t.open = true;
+    var sb = $('#sbOpen'); if (sb && !sb.hidden) sb.click();
+    setTimeout(function () { var s = $('#backupStatus'); if (s) s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120);
+  };
 
   /* ---- manual restore from a daily snapshot ---- */
   var btn = $('#backupRestore');

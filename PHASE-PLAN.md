@@ -82,6 +82,17 @@ Allerede rettet: helt færdige klynger var en grøn klat uden tal – nu er de n
 | 5.10 | Kopiér "hvad mangler"-listen som tekst (til Discord/noter) | Del eller planlæg uden for appen | S |
 | 5.11 | **Eget ord pr. type**: Completed (løb, drone trials, missioner, aktiviteter, stunts), Robbed (røverier), Unlocked (fences), Bought (garager), Collected (kort, magasiner, playlists), Found (resten) | "Fundet" giver ikke mening for et løb | S |
 
+## Fase 6 – Hurtigere at styre (QoL) ✅ færdig 4. dec 2026
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 6.1 | **Kommandopalet** (Ctrl+K): skriv og hop til en visning, en type (vis på kort / rute / gør til opgave), et område eller en markør | Alt er to tastetryk væk | M |
+| 6.2 | **Gentag** (Ctrl+Y / Ctrl+Shift+Z) efter fortryd | Fortrød du for meget, får du det tilbage | S |
+| 6.3 | **"Også tæt på"** i markørpanelet: andre ting du mangler inden for ~400 m | Tag dem med, mens du alligevel er der | S |
+| 6.4 | **Område-procenter på kortet** (knap ved Detailed/Poster, tast A): hvert område viser hvor meget der er klaret, farvet rød → grøn | Se hvor på kortet der er mest tilbage | M |
+| 6.5 | **Statusprik i toppen**: grøn = backup gemt, gul = gemmer, rød = server nede | Ved med det samme, om fremgangen er sikret | S |
+| 6.6 | **Solo-type**: Alt+klik (eller dobbeltklik) på en type i filteret viser kun den; igen for at få det hele tilbage | Hurtigt fokus uden "Hide all" + klik | S |
+
 ---
 
 ### Foreslået rækkefølge

@@ -51,6 +51,14 @@ If the map opens with empty progress (for example after clearing browser data, o
 
 ## Map filters and shortcuts
 
+**Command palette:** press **Ctrl+K** and type: a page, a type (show it, plan a route, make it your current task), an area, an action (hide done, only needed, area %, near the map centre, undo/redo …) or a marker name. ↑ ↓ and Enter.
+
+**Area completion:** *Areas %* next to Detailed/Poster (or **A**) puts every area's done-percentage on the map, red → green; click a label to open that area.
+
+**Marker panel:** *Also near* lists the other things you still need within 400 m. **Ctrl+Y** (or Ctrl+Shift+Z) redoes what Ctrl+Z undid. **Alt+click** a type in the map index to show only that type; Alt+click it again for the rest.
+
+**Backup dot:** the dot in the top right is green when the last backup was saved, amber while saving and red when the server is not reachable (click it for the backup options).
+
 **Saved views:** under *Map index*, *＋ Save view* stores the types and status you see now as a one-click chip (e.g. "Collectibles", "Trophy hunt"). The chip that matches the current filters is highlighted; × deletes it.
 
 **Hover (mouse):** a marker shows its name, type, whether it is done and its first screenshot. A cluster lists what is inside it (e.g. "2 × Collectible Cards · 2 left"). A cluster with only one type shows that type's icon with the count; a cluster where everything is done is faded with a small ✓. Markers you ticked off today glow softly.

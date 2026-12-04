@@ -27,6 +27,17 @@
   var selected = null, view = 'map';
 
   var notes = App.Notes.all, noteOf = App.Notes.get, setNote = App.Notes.set;
+  /* other things you still need within ~400 m of this marker */
+  function alsoNear(it) {
+    if (!App.Guide) return '';
+    var near = App.Guide.nearest(it.world, 7).filter(function (r) { return r.i.id !== it.id && r.d <= 400; }).slice(0, 5);
+    if (!near.length) return '';
+    return '<div class="pn-near"><h3>Also near <small>within 400 m</small></h3>' + near.map(function (r) {
+      var s = D.sub(r.i.subcategory);
+      return '<button data-near-go="' + U.esc(r.i.id) + '" title="' + U.esc(s.name) + '">' + App.Icons.tile(App.Icons.look(s, r.i), 'sm') +
+        '<span>' + U.esc(r.i.name) + '</span><em>' + Math.round(r.d / 10) * 10 + ' m</em></button>';
+    }).join('') + '</div>';
+  }
   function itemLink(id) { return location.origin + location.pathname + '#map/' + encodeURIComponent(id); }
 
   /* "Needed": a type is finished when its 100% target is met AND no trophy still needs more of it.
@@ -112,6 +123,7 @@
     }).join('');
   }
 
+  var soloPrev = null;      // the types shown before Alt+click picked one
   function treeAct(t) {
     var cat = D.cat(t.closest('[data-cat]').dataset.cat), act = t.dataset.act, row = t.closest('[data-sub]');
     if (act === 'collapse') { F.collapsed[cat.id] = !F.collapsed[cat.id]; saveF(); renderTree(); return; }
@@ -119,7 +131,11 @@
       var anyOn = cat.subs.some(function (s) { return F.subs.has(s.id); });
       cat.subs.forEach(function (s) { if (anyOn) F.subs.delete(s.id); else if (!s.defaultOff) F.subs.add(s.id); });
     }
-    if (act === 'sub') { var id = row.dataset.sub; if (F.subs.has(id)) F.subs.delete(id); else F.subs.add(id); }
+    if (act === 'sub' && t._solo) {
+      var sid0 = row.dataset.sub;
+      if (soloPrev && F.subs.size === 1 && F.subs.has(sid0)) { F.subs = new Set(soloPrev); soloPrev = null; U.toast('Showing all your types again'); }
+      else { if (!soloPrev) soloPrev = Array.from(F.subs); F.subs = new Set([sid0]); U.toast('Only ' + D.sub(sid0).name + ' · Alt+click again to show the rest'); }
+    } else if (act === 'sub') { var id = row.dataset.sub; if (F.subs.has(id)) F.subs.delete(id); else F.subs.add(id); }
     if (act === 'locate') {
       var sid = row.dataset.sub; F.subs.add(sid);
       frameBy(function (i) { return i.subcategory === sid; }, D.sub(sid).name);
@@ -128,7 +144,7 @@
     saveF(); renderTree(); renderMap();
   }
   $('#catTree').addEventListener('click', function (e) {
-    var t = e.target.closest('[data-act]'); if (t) { e.stopPropagation(); treeAct(t); }
+    var t = e.target.closest('[data-act]'); if (t) { e.stopPropagation(); t._solo = e.altKey; treeAct(t); t._solo = false; }
   });
   $('#catTree').addEventListener('keydown', function (e) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-act]')) { e.preventDefault(); treeAct(e.target); }
@@ -250,6 +266,7 @@
           '</div>' +
           '<div class="pn-prog"><span>' + U.esc(sub.name) + '</span><b>' + sp.found + ' / ' + (sp.total || sp.mapped) + '</b>' + (req ? '<small>' + req.target + ' needed for 100%</small>' : '') +
           '<div class="bar"><i style="width:' + U.pct(sp.found, sp.total || sp.mapped) + '%"></i></div></div>' +
+          alsoNear(it) +
           (sp.found < sp.mapped ? '<button class="pn-route" data-route-sub="' + U.esc(sub.id) + '" data-route-from="' + U.esc(it.id) + '" title="Plan a route through the nearest markers you have not found yet">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg><span>Route through the nearest ones left</span></button>' : '') : '') +
         (it.approx ? '<p class="approx-note">' + (it.near ? U.esc(it.description) : 'Area only – use the hint below.') + ' Drag the marker in Quick map mode (Q) to pin the exact spot.</p>' : '') +
@@ -264,6 +281,7 @@
         (it.origin === 'user' ? '<div class="panel-actions"><button id="pEdit">Edit</button><button id="pDelete" class="danger">Delete</button></div>' : '') +
       '</div>';
     $('#pClose').onclick = function () { select(null); };
+    p.querySelectorAll('[data-near-go]').forEach(function (b) { b.onclick = function () { reveal(b.dataset.nearGo); }; });
     if ($('#pFound')) $('#pFound').onclick = function () { S.toggle(it.id); };
     if ($('#pFoundNext')) $('#pFoundNext').onclick = function () { foundAndNext(); };
     if ($('#pNext')) $('#pNext').onclick = function () { jumpNext(); };
@@ -342,9 +360,11 @@
 
   /* ---------------- undo history (Ctrl+Z) for found / not found ---------------- */
   var undoStack = [], undoing = false;
+  var redoStack = [], redoing = false;
   S.subscribe(function (ch) {
     if ((ch.type !== 'found' && ch.type !== 'foundMany') || undoing) return;
     undoStack.push(ch.type === 'found' ? { id: ch.id, value: ch.value } : { ids: ch.ids, value: ch.value }); if (undoStack.length > 50) undoStack.shift();
+    if (!redoing) redoStack = [];                // a new change makes the undone ones history
   });
   function undoLast() {
     var u = undoStack.pop();
@@ -352,10 +372,23 @@
     undoing = true;
     if (u.ids) S.setFoundMany(u.ids, !u.value); else S.setFound(u.id, !u.value);
     undoing = false;
+    redoStack.push(u); if (redoStack.length > 50) redoStack.shift();
     if (u.ids) { U.toast('Undone: ' + u.ids.length + ' markers marked ' + (u.value ? 'found' : 'not found') + (undoStack.length ? ' (' + undoStack.length + ' more)' : '')); return u; }
     var it = D.get(u.id);
     var uv = it ? D.verb(it.subcategory) : { lower: 'found', not: 'not found' };
     U.toast('Undone: ' + (u.value ? uv.lower : uv.not.toLowerCase()) + (it ? ' – ' + it.name : '') + (undoStack.length ? ' (' + undoStack.length + ' more)' : ''));
+    return u;
+  }
+
+  /* Ctrl+Y / Ctrl+Shift+Z: do again what Ctrl+Z took back */
+  function redoLast() {
+    var u = redoStack.pop();
+    if (!u) { U.toast('Nothing to redo'); return null; }
+    redoing = true;
+    if (u.ids) S.setFoundMany(u.ids, u.value); else S.setFound(u.id, u.value);
+    redoing = false;
+    var it = u.id && D.get(u.id);
+    U.toast('Redone: ' + (u.ids ? u.ids.length + ' markers' : it ? it.name : '') + (redoStack.length ? ' (' + redoStack.length + ' more)' : ''));
     return u;
   }
 
@@ -497,6 +530,7 @@
     if (e.altKey) return;
     var quick = document.body.classList.contains('quick-on');
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !quick) { e.preventDefault(); undoLast(); return; }
+    if ((e.ctrlKey || e.metaKey) && ((e.shiftKey && (e.key === 'z' || e.key === 'Z')) || e.key === 'y' || e.key === 'Y') && !quick) { e.preventDefault(); redoLast(); return; }
     if (e.key === 'Escape') { if (M.isAddMode()) M.setAddMode(false); else select(null); }
     if (e.key === '/' && (view === 'checklist' || view === 'platinum')) {
       var pq = document.querySelector(view === 'checklist' ? '.clf-q' : '.plf-q'); if (pq) { e.preventDefault(); pq.focus(); pq.select(); } return;
@@ -508,6 +542,7 @@
     if (e.key === 'k' || e.key === 'K') jumpBack();
     if (e.key === 'h' || e.key === 'H') setStatus(F.status === 'todo' ? 'all' : 'todo');
     if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey) setStatus(F.status === 'need' ? 'all' : 'need');
+    if ((e.key === 'a' || e.key === 'A') && App.AreaView && App.AreaView.togglePct) App.AreaView.togglePct();
     if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
   });
 
@@ -579,6 +614,7 @@
 
   /* Small API for add-ons (quick map mode) */
   App.UI = {
+    frameSub: frameSub, setStatus: setStatus, redo: redoLast, filters: function () { return { subs: Array.from(F.subs), status: F.status }; },
     view: function () { return view; },
     showSub: function (subId) { if (!F.subs.has(subId)) { F.subs.add(subId); saveF(); renderTree(); renderMap(); } },
     status: function () { return F.status; },

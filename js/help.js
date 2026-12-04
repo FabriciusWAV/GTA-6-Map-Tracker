@@ -9,7 +9,10 @@
       ['Shift + F', 'Mark found and fly to the nearest unfound of the same type'],
       ['J', 'Fly to the nearest unfound of the same type (or your current task)'],
       ['K', 'Back to the marker you came from'],
-      ['Ctrl + Z', 'Undo the last found / not found (several steps)'],
+      ['Ctrl + Z', 'Undo the last done / not done (several steps)'],
+      ['Ctrl + Y', 'Redo (also Ctrl + Shift + Z)'],
+      ['A', 'Area completion on the map'],
+      ['Alt + click', 'A type in the map index: show only that type (again: all)'],
       ['H', 'Hide found markers (To do) / show all'],
       ['N', 'Needed: only what still counts for 100% and the Platinum'],
       ['Esc', 'Close the marker panel'],
@@ -17,6 +20,7 @@
       ['Right-click', 'I’m here – what’s near? · copy coordinates']
     ]],
     ['Everywhere', [
+      ['Ctrl + K', 'Command palette: pages, types, areas, actions, markers'],
       ['/', 'Search (map, checklist and Platinum pages)'],
       ['Alt + 1 – 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS · Play'],
       ['?', 'This list']

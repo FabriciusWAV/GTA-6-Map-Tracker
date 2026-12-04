@@ -28,6 +28,7 @@
       <a href="#play" data-view="play" title="Compact view for your phone while you play (Alt+7)">Play</a>
     </nav>
     <div class="overall" id="overallPill"></div>
+    <button class="bk-dot" id="bkDot" type="button" data-state="wait" title="Auto-backup: checking…" aria-label="Backup status"></button>
   </header>
 
 
@@ -190,6 +191,7 @@
   <script src="js/backup.js"></script>
   <script src="js/hotkeys.js"></script>
   <script src="js/sync.js"></script>
+  <script src="js/palette.js"></script>
   <script>
     /* cache map tiles offline (service workers need http(s), not file://) */
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {

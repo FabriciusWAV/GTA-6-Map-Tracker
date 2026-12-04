@@ -976,3 +976,43 @@ body:has(.sidebar:not(.closed)) .near-box { left: calc(var(--sb) + 24px); }
 .goal-stat .link { margin-top: 4px; padding: 0; font-size: 12px; }
 
 .ms-copy { margin-left: auto; }
+
+/* ---------- area completion labels (Areas % / A) ---------- */
+.ap-toggle { border: 0; background: none; color: var(--muted, #9aa1ab); font: 600 12px/1 var(--font); padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.ap-toggle.on { background: var(--bg3, #1f242b); color: var(--text, #e8eaee); }
+.ap { transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 1px; padding: 4px 8px 3px; border: 0; border-radius: 9px; cursor: pointer;
+  background: rgba(15,17,21,.88); box-shadow: 0 0 0 2px var(--c), 0 4px 12px rgba(0,0,0,.5); color: #fff; white-space: nowrap; }
+.ap b { font: 700 13px/1 var(--font); color: var(--c); filter: brightness(1.35); }
+.ap span { font: 600 10px/1.1 var(--font); color: #cfd3da; }
+.ap:hover { background: #1b1f25; }
+body.area-pct-on .leaflet-marker-pane .mk-wrap { opacity: .55; }
+
+/* ---------- backup status dot (header) ---------- */
+.bk-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 0; padding: 0; margin: 0 6px; cursor: pointer; background: #6b7280; box-shadow: 0 0 0 3px rgba(255,255,255,.06); }
+.bk-dot[data-state="ok"] { background: var(--ok); }
+.bk-dot[data-state="busy"] { background: #e0a43a; }
+.bk-dot[data-state="down"], .bk-dot[data-state="off"] { background: #e5484d; animation: bkpulse 1.6s ease-in-out infinite; }
+@keyframes bkpulse { 50% { box-shadow: 0 0 0 6px rgba(229,72,77,.18); } }
+
+/* ---------- command palette (Ctrl+K) ---------- */
+.pal-dlg { padding: 0; border: 1px solid var(--line, #2a2f37); border-radius: 12px; background: var(--panel-bg, #15181d); color: var(--text, #e8eaee);
+  width: min(620px, calc(100vw - 24px)); margin-top: 12vh; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.pal-dlg::backdrop { background: rgba(5,6,8,.55); }
+.pal-q { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--line, #2a2f37); background: none; color: inherit; font: 15px/1.4 var(--font); padding: 14px 16px; outline: none; }
+.pal-list { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow: auto; }
+.pal-list li { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 7px; cursor: pointer; }
+.pal-list li.on { background: var(--bg3, #1f242b); }
+.pal-list li b { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-list li small { color: var(--muted, #9aa1ab); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.pal-list li kbd { margin-left: auto; }
+.pal-k { flex: none; width: 52px; font: 600 10px/1 var(--font); text-transform: uppercase; letter-spacing: .6px; color: var(--muted, #9aa1ab); }
+.pal-none { color: var(--muted, #9aa1ab); cursor: default; }
+.pal-foot { margin: 0; padding: 7px 14px; border-top: 1px solid var(--line, #2a2f37); }
+
+/* ---------- also near (marker panel) ---------- */
+.pn-near { margin: 10px 0 4px; }
+.pn-near h3 small { font-weight: 400; color: var(--muted, #9aa1ab); text-transform: none; letter-spacing: 0; margin-left: 4px; }
+.pn-near button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; color: inherit; padding: 5px 6px; border-radius: 6px; cursor: pointer; text-align: left; }
+.pn-near button:hover { background: var(--bg3, #1f242b); }
+.pn-near button span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+.pn-near button em { font-style: normal; color: var(--muted, #9aa1ab); font-size: 11.5px; }

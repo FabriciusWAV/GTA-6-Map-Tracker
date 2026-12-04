@@ -44,6 +44,7 @@
     });
     return out.sort(function (a, b) { return a.score - b.score || a.i.name.localeCompare(b.i.name, undefined, { numeric: true }); });
   }
+  App.MapSearch = { search: search };
   sInput.addEventListener('input', function () {
     if (!sInput.value.trim()) { sRes.hidden = true; return; }
     var all = search(sInput.value), hits = all.slice(0, 40);

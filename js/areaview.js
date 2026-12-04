@@ -9,7 +9,7 @@
 App.AreaView = (function () {
   var U = App.util, D = App.Data, S = App.Store, M = App.Map, cfg = window.GTA_CONFIG;
   var LS = 'gta6tracker.areas.v1';
-  var ui = Object.assign({ open: false, showAll: false }, U.lsGet(LS, {}));
+  var ui = Object.assign({ open: false, showAll: false, pct: false }, U.lsGet(LS, {}));
   var P = cfg.map.poster.world;
   var AREAS = Object.keys(window.GTA_AREAS || {}).map(function (name) {
     var a = window.GTA_AREAS[name];
@@ -18,7 +18,7 @@ App.AreaView = (function () {
   if (!AREAS.length) return null;
   var cache = new Map(), pinned = null, here = null, layer = null;
 
-  function save() { U.lsSet(LS, { open: ui.open, showAll: ui.showAll }); }
+  function save() { U.lsSet(LS, { open: ui.open, showAll: ui.showAll, pct: ui.pct }); }
   function nearest(w) {
     var best = null, bd = Infinity;
     AREAS.forEach(function (a) { var d = (a.w.x - w.x) * (a.w.x - w.x) + (a.w.y - w.y) * (a.w.y - w.y); if (d < bd) { bd = d; best = a; } });
@@ -129,20 +129,59 @@ App.AreaView = (function () {
     L.marker(M.toLL(a.w), { icon: L.divIcon({ className: 'rt-wrap', html: '<span class="av-label">' + U.esc(cur) + '</span>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(layer);
   }
 
+  /* ---------- area percentages on the map (button next to Detailed/Poster, key A) ---------- */
+  var pctLayer = null, pctBtn = null;
+  function pctColor(p) { return 'hsl(' + Math.round(p * 1.2) + ', 62%, 46%)'; }      // 0% red -> 100% green
+  function drawPct() {
+    var map = M.leaflet(); if (!map) return;
+    if (pctLayer) { map.removeLayer(pctLayer); pctLayer = null; }
+    if (pctBtn) { pctBtn.classList.toggle('on', ui.pct); pctBtn.setAttribute('aria-pressed', ui.pct); }
+    document.body.classList.toggle('area-pct-on', !!ui.pct);
+    if (!ui.pct) return;
+    var T = tally();
+    pctLayer = L.layerGroup().addTo(map);
+    Object.keys(T).forEach(function (k) {
+      var a = T[k]; if (!a.total) return;
+      var p = Math.round((a.total - a.left) / a.total * 100);
+      L.marker(M.toLL(a.w), {
+        icon: L.divIcon({ className: 'ap-wrap', iconSize: [0, 0],
+          html: '<button class="ap" style="--c:' + pctColor(p) + '" data-ap="' + U.esc(a.name) + '" title="' + U.esc(a.name) + ': ' + (a.total - a.left) + ' of ' + a.total + ' done · ' + a.left + ' left">' +
+                '<b>' + p + '%</b><span>' + U.esc(a.name) + '</span></button>' }),
+        keyboard: false, zIndexOffset: 2000
+      }).on('click', function () { go(a.name); }).addTo(pctLayer);
+    });
+  }
+  function togglePct(on) { ui.pct = on == null ? !ui.pct : !!on; save(); drawPct(); U.toast(ui.pct ? 'Area completion on (A)' : 'Area completion off'); }
+  /* open the area box on one area and frame it (command palette, area labels) */
+  function go(name) {
+    var a = tally()[name]; if (!a) return;
+    box.open = ui.open = true; save();
+    pinned = name; render(); draw(); frameArea(a, null);
+  }
+
   function centreArea() { var map = M.leaflet(); return map ? nearest(M.fromLL(map.getCenter())).name : null; }
   var t = null;
   function refresh() { clearTimeout(t); t = setTimeout(function () { render(); }, 80); }
   function init() {
     var map = M.leaflet(); if (!map) { setTimeout(init, 50); return; }
     here = centreArea(); render(); draw();
+    var sw = document.getElementById('layerSwitch');
+    if (sw) {
+      pctBtn = document.createElement('button'); pctBtn.type = 'button'; pctBtn.className = 'ap-toggle';
+      pctBtn.title = 'Show how much of each area is done (A)'; pctBtn.textContent = 'Areas %';
+      pctBtn.onclick = function () { togglePct(); };
+      sw.appendChild(pctBtn);
+    }
+    drawPct();
     map.on('moveend', function () {
       if (pinned) return;
       var n = centreArea(); if (n !== here) { here = n; render(); draw(); }
     });
   }
-  S.subscribe(refresh);
+  var pt = null;
+  S.subscribe(function () { refresh(); if (ui.pct) { clearTimeout(pt); pt = setTimeout(drawPct, 200); } });
   D.subscribe(function () { cache.clear(); refresh(); draw(); });
   init();
 
-  return { areaOf: areaOf, tally: tally };
+  return { areaOf: areaOf, tally: tally, go: go, togglePct: togglePct, names: function () { return AREAS.map(function (a) { return a.name; }); } };
 })();
