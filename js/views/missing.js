@@ -56,7 +56,8 @@
           '<div><b>' + nPlat + ' trophies left</b><small>to the Platinum</small></div></div>' +
       '</div>' +
       '<div class="ms-bar">' + seg('show', [['all', 'Everything'], ['100', '100%'], ['plat', 'Platinum']]) +
-        seg('sort', [['close', 'Closest to done'], ['gain', 'Biggest 100% gain']]) + '</div>' +
+        seg('sort', [['close', 'Closest to done'], ['gain', 'Biggest 100% gain']]) +
+        '<button class="ob-btn ms-copy" data-ms-copy title="Copy this list as plain text (Discord, notes …)">Copy as text</button></div>' +
       (list.length ? '<ul class="ms-list">' + list.map(function (x) {
         var a = x.act;
         return '<li class="ms-row k-' + x.kind + '">' + x.icon +
@@ -72,7 +73,21 @@
           '<button class="link ms-go"' + (a.frame ? ' data-frame="' + U.esc(a.frame) + '"' : a.jump ? ' data-jump="' + U.esc(a.jump) + '"' : a.req ? ' data-req-go="' + U.esc(a.req) + '"' : ' data-plat="1"') + '>' + U.esc(a.label) + '</button></li>';
       }).join('') + '</ul>' : '<p class="note">Nothing left here – well done! 🏆</p>') +
       '</div>';
+    function asText() {
+      var out = ['GTA VI – what’s missing · ' + new Date().toLocaleDateString(),
+                 sh.pct.toFixed(sh.psn ? 0 : 1) + '% complete · ' + n100 + ' requirements and ' + nPlat + ' trophies left', ''];
+      [['100', '100% completion'], ['plat', 'Platinum']].forEach(function (k) {
+        var part = list.filter(function (x) { return x.kind === k[0]; }); if (!part.length) return;
+        out.push(k[1] + ':');
+        part.forEach(function (x) {
+          out.push('- ' + x.name + (x.num ? ' – ' + x.num : '') + ' (' + x.left + ')' + (x.gain > 0 ? ' +' + x.gain.toFixed(x.gain < 1 ? 2 : 1) + '%' : ''));
+        });
+        out.push('');
+      });
+      return out.join('\n').trim();
+    }
     el.onclick = function (e) {
+      if (e.target.closest('[data-ms-copy]')) { U.copy(asText(), 'Copied the list'); return; }
       var s = e.target.closest('[data-ms] button');
       if (s) { MS_UI[s.parentNode.dataset.ms] = s.dataset.v; U.lsSet(LS_MS, MS_UI); missing(el, ctx); return; }
       var f = e.target.closest('[data-frame]'), j = e.target.closest('[data-jump]'), q = e.target.closest('[data-req-go]');

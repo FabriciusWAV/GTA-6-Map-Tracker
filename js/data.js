@@ -5,6 +5,14 @@
    the same id override base entries. Validates every record.
    ========================================================================== */
 App.Data = (function () {
+  var VERB_OF = {};
+  [['Completed', 'story-missions optional-missions stranger-missions illegal-operations races race-challenges drone-trials shooting-ranges golf-courses pool-tables basketball-hoops arcades meditation-spots stunts'],
+   ['Robbed', 'bank-jobs payday-loans smash-n-grabs vaults stick-ups'],
+   ['Unlocked', 'fences'],
+   ['Bought', 'garages'],
+   ['Collected', 'collectible-cards magazines unique-playlists']].forEach(function (v) {
+    v[1].split(' ').forEach(function (id) { VERB_OF[id] = v[0]; });
+  });
   var U = App.util, S = App.Store, cfg = window.GTA_CONFIG;
   var LS_USER = 'gta6tracker.userMarkers.v1', LS_DEMO = 'gta6tracker.demo';
   var VERIF = ['verified', 'community', 'unverified', 'demo'];
@@ -151,6 +159,12 @@ App.Data = (function () {
         var o = {}; for (var k in c) o[k] = c[k];
         o.subs = c.subs.filter(function (s) { return !s.hidden; }); return o;
       }).filter(function (c) { return c.subs.length; });
+    },
+    /* what "done" is called for a type: races are Completed, banks Robbed, flamingos Found …
+       verb(subId) -> { done, not, mark, lower } */
+    verb: function (subId) {
+      var w = VERB_OF[subId] || 'Found';
+      return { done: w, not: 'Not ' + w.toLowerCase(), mark: 'Mark as ' + w, lower: w.toLowerCase() };
     },
     shown: function (subId) { var s = subById[subId]; return !!s && !s.hidden && !catById[s.category].hidden; },
     cat: function (id) { return catById[id]; },

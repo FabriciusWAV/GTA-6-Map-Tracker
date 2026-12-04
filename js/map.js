@@ -112,7 +112,7 @@ App.Map = (function () {
   /* Blip marker: small coloured tile + recreated glyph (see js/icons.js). */
   function icon(item) {
     var sub = D.sub(item.subcategory), f = S.isFound(item.id), look = App.Icons.look(sub, item);
-    var cls = 'mk' + (f ? ' found' : '') + (item.id === selectedId ? ' sel' : '') + (item.verification === 'demo' ? ' demo' : '') + (item.approx ? ' approx' : '');
+    var cls = 'mk' + (f ? ' found' : '') + (f && S.foundAt(item.id) >= todayStart() ? ' today' : '') + (item.id === selectedId ? ' sel' : '') + (item.verification === 'demo' ? ' demo' : '') + (item.approx ? ' approx' : '');
     if (look.sheet) cls += ' mk-spr';
     return L.divIcon({
       className: 'mk-wrap',
@@ -121,10 +121,45 @@ App.Map = (function () {
       iconSize: [24, 24], iconAnchor: [12, 12]
     });
   }
+  function todayStart() { var t = new Date(); t.setHours(0, 0, 0, 0); return t.getTime(); }
+  /* what is inside a cluster: [{ sub, n, left }] biggest first */
+  function clusterTypes(cl) {
+    var by = {};
+    cl.getAllChildMarkers().forEach(function (m) {
+      var it = D.get(m.options.itemId); if (!it) return;
+      var t = by[it.subcategory] || (by[it.subcategory] = { sub: D.sub(it.subcategory), n: 0, left: 0 });
+      t.n++; if (!S.isFound(it.id)) t.left++;
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n; });
+  }
+  function clusterTip(cl) {
+    var types = clusterTypes(cl), left = 0;
+    var rows = types.slice(0, 6).map(function (t) {
+      left += t.left;
+      return '<li>' + App.Icons.tile(App.Icons.look(t.sub), 'sm') + '<span>' + t.n + ' × ' + U.esc(t.sub.name) + '</span>' +
+        (t.left ? '<em>' + t.left + ' left</em>' : '<em class="ok">✓</em>') + '</li>';
+    }).join('');
+    types.slice(6).forEach(function (t) { left += t.left; });
+    return '<ul>' + rows + '</ul>' + (types.length > 6 ? '<small>+ ' + (types.length - 6) + ' more types</small>' : '') +
+      '<small class="cl-tip-sum">' + (left ? left + ' still to do' : 'All done here') + '</small>';
+  }
   function clusterIcon(cl) {
     var kids = cl.getAllChildMarkers(), n = kids.length;
     var found = kids.filter(function (m) { return S.isFound(m.options.itemId); }).length;
     var size = n < 10 ? 28 : n < 100 ? 32 : 38;
+    /* one type only: show that type's colour and icon */
+    var first = kids[0] && D.get(kids[0].options.itemId), one = first && kids.every(function (m) { var x = D.get(m.options.itemId); return x && x.subcategory === first.subcategory; });
+    if (one) {
+      var look = App.Icons.look(D.sub(first.subcategory), first);
+      return L.divIcon({
+        className: 'mk-wrap',
+        html: '<div class="cl cl-one' + (found === n ? ' all' : '') + (look.sheet ? ' mk-spr' : '') + '" style="width:' + size + 'px;height:' + size + 'px;--bg:' + look.bg + ';--fg:' + look.fg + '">' +
+              (look.sheet ? App.Icons.sprite(look.sheet) : App.Icons.svg(look.glyph)) + '<b class="cl-n">' + n + '</b>' +
+              (found && found < n ? '<i style="--p:' + Math.round(found / n * 100) + '"></i>' : '') +
+              (found === n ? '<em class="cl-ok">' + App.Icons.svg('check') + '</em>' : '') + '</div>',
+        iconSize: [size, size]
+      });
+    }
     return L.divIcon({
       className: 'mk-wrap',
       html: '<div class="cl' + (found === n ? ' all' : '') + '" style="width:' + size + 'px;height:' + size + 'px"><b>' + n + '</b>' +
@@ -134,6 +169,7 @@ App.Map = (function () {
     });
   }
 
+  var HOVER = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
   function init(el, h) {
     handlers = h || {};
     map = L.map(el, {
@@ -161,6 +197,13 @@ App.Map = (function () {
       spiderfyOnMaxZoom: true, chunkedLoading: true, iconCreateFunction: clusterIcon
     });
     map.addLayer(cluster);
+    if (HOVER) {
+      cluster.on('clustermouseover', function (e) {
+        e.layer.unbindTooltip().bindTooltip(clusterTip(e.layer), { direction: 'top', offset: [0, -16], className: 'cl-tip', opacity: 1 }).openTooltip();
+      });
+      cluster.on('clustermouseout', function (e) { e.layer.closeTooltip(); });
+      cluster.on('animationend', function () { map.eachLayer(function (l) { if (l.getAllChildMarkers) l.closeTooltip && l.closeTooltip(); }); });
+    }
     map.on('click', function (e) {
       if (pickFn) { pickFn(fromLL(e.latlng)); return; }
       if (addMode && handlers.onPick) { var c = fromLL(e.latlng); setAddMode(false); handlers.onPick(c); }
@@ -200,13 +243,28 @@ App.Map = (function () {
     return setBase(layerName);
   }
 
+  /* mouse hover preview: name, type, done or not, first screenshot */
+  function markerTip(it) {
+    var sub = D.sub(it.subcategory), f = S.isFound(it.id), vb = D.verb(it.subcategory);
+    var im = (it.images || []).filter(function (x) { return !x.spoiler; })[0], src = im ? U.safeUrl(im.thumbnailUrl || im.url) : '';
+    var note = App.Notes ? App.Notes.get(it.id) : '';
+    return (src ? '<img src="' + U.esc(src) + '" alt="" loading="lazy">' : '') +
+      '<b>' + U.esc(it.name) + '</b><small>' + U.esc(sub ? sub.name : '') + ' · <span class="' + (f ? 'ok' : '') + '">' + (f ? '✓ ' + vb.done : vb.not) + '</span></small>' +
+      (note ? '<small class="mk-tip-note">📝 ' + U.esc(note.length > 80 ? note.slice(0, 80) + '…' : note) + '</small>' : '');
+  }
+
   function render(items) {
     lastItems = items || [];
     if (!cluster) return;
     cluster.clearLayers(); markers.clear();
     var ms = lastItems.map(function (it) {
       var drag = dragOn && (it.origin === 'user' || it.approx);
-      var m = L.marker(toLL(it.world), { icon: icon(it), itemId: it.id, title: it.name, riseOnHover: true, draggable: drag });
+      var m = L.marker(toLL(it.world), { icon: icon(it), itemId: it.id, title: HOVER ? '' : it.name, alt: it.name, riseOnHover: true, draggable: drag });
+      if (HOVER) m.on('mouseover', function () {
+        var html = markerTip(it);
+        if (m.getTooltip()) m.setTooltipContent(html); else m.bindTooltip(html, { direction: 'top', offset: [0, -14], className: 'mk-tip', opacity: 1 });
+        m.openTooltip();
+      });
       if (drag) m.on('dragend', function () { handlers.onMove && handlers.onMove(it.id, fromLL(m.getLatLng())); });
       m.on('click', function () { handlers.onSelect && handlers.onSelect(it.id); });
       markers.set(it.id, m);

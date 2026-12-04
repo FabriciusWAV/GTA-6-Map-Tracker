@@ -58,7 +58,7 @@
       '<div class="pv-task"></div>' +
       '<div class="pv-card"><div class="pv-mini"></div><div class="pv-info"></div></div>' +
       '<div class="pv-btns">' +
-        '<button class="pv-found" data-pv="found"><span>✓</span>Found</button>' +
+        '<button class="pv-found" data-pv="found"><span>✓</span><em class="pv-verb">Found</em></button>' +
         '<button class="pv-skip" data-pv="skip"><span>›</span>Skip</button>' +
         '<button class="pv-undo" data-pv="undo"><span>↺</span>Undo</button>' +
       '</div>' +
@@ -112,9 +112,10 @@
       '<div class="bar"><i style="width:' + (d && d.max ? Math.min(100, d.cur / d.max * 100) : 0) + '%"></i></div>';
     var info = built.querySelector('.pv-info');
     built.querySelector('.pv-found').disabled = !it;
+    built.querySelector('.pv-verb').textContent = D.verb(sub.id).done;
     built.querySelector('.pv-skip').disabled = !it;
     if (!it) {
-      info.innerHTML = '<p class="pv-none">Every ' + U.esc(sub.name) + ' on the map is found 🎉<br><button class="link" data-pv="change">Pick another type ›</button></p>';
+      info.innerHTML = '<p class="pv-none">Every ' + U.esc(sub.name) + ' on the map is ' + D.verb(sub.id).lower + ' 🎉<br><button class="link" data-pv="change">Pick another type ›</button></p>';
       mini.show(null);
       return;
     }

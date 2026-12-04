@@ -52,7 +52,7 @@ App.Activity = (function () {
     var it, n;
     if (e.k === 'found') {
       it = D.get(e.id);
-      if (it) return { what: it.name, kind: D.sub(it.subcategory).name, verb: e.v ? 'Found' : 'Not found', reveal: it.id };
+      if (it) return { what: it.name, kind: D.sub(it.subcategory).name, verb: e.v ? D.verb(it.subcategory).done : D.verb(it.subcategory).not, reveal: it.id };
       n = listNames[e.id] || { name: e.id, kind: 'Entry' };
       return { what: n.name, kind: n.kind, verb: e.v ? 'Ticked' : 'Unticked' };
     }
@@ -60,7 +60,7 @@ App.Activity = (function () {
       var subsSeen = {};
       e.ids.forEach(function (id) { var x = D.get(id); if (x) subsSeen[D.sub(x.subcategory).name] = 1; });
       return { what: e.ids.length + ' markers', kind: Object.keys(subsSeen).slice(0, 3).join(', ') + (Object.keys(subsSeen).length > 3 ? '…' : ''),
-               verb: e.v ? 'Area: found' : 'Area: not found' };
+               verb: e.v ? 'Area: done' : 'Area: not done' };
     }
     if (e.k === 'trophy') {
       var t = D.trophies().filter(function (x) { return x.id === e.id; })[0];

@@ -14,7 +14,7 @@
       ['N', 'Needed: only what still counts for 100% and the Platinum'],
       ['Esc', 'Close the marker panel'],
       ['Shift + drag', 'Draw a box: mark every visible marker in it found / not found'],
-      ['Right-click', 'Copy the coordinates under the cursor']
+      ['Right-click', 'I’m here – what’s near? · copy coordinates']
     ]],
     ['Everywhere', [
       ['/', 'Search (map, checklist and Platinum pages)'],

@@ -71,7 +71,8 @@ App.util = (function () {
         document.body.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
         t.remove(); return ok;
       }
-      var done = function (ok) { App.util.toast(ok ? (msg || 'Copied') + ': ' + text : 'Could not copy – ' + text, null, 3200); };
+      var shown = text.length > 80 || text.indexOf('\n') >= 0 ? text.split('\n').length + ' lines' : text;   // long texts: just say how much
+      var done = function (ok) { App.util.toast(ok ? (msg || 'Copied') + ': ' + shown : 'Could not copy – ' + shown, null, 3200); };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(old()); });
       else done(old());
     },

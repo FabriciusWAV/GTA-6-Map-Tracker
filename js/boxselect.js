@@ -19,9 +19,9 @@
     boxPop.className = 'box-pop';
     boxPop.innerHTML = '<b>' + list.length + ' marker' + (list.length === 1 ? '' : 's') + ' in the box</b>' +
       '<small>' + Object.keys(types).sort(function (a, c) { return types[c] - types[a]; }).slice(0, 4).map(function (n) { return types[n] + '× ' + U.esc(n); }).join(' · ') +
-        (Object.keys(types).length > 4 ? ' …' : '') + '<br>' + nFound + ' found · ' + (list.length - nFound) + ' not found</small>' +
-      '<div class="box-btns">' + (nFound < list.length ? '<button data-box="1" class="primary">Mark all found</button>' : '') +
-        (nFound ? '<button data-box="0">Mark all not found</button>' : '') + '<button data-box="x">Cancel</button></div>';
+        (Object.keys(types).length > 4 ? ' …' : '') + '<br>' + nFound + ' done · ' + (list.length - nFound) + ' left</small>' +
+      '<div class="box-btns">' + (nFound < list.length ? '<button data-box="1" class="primary">Mark all done</button>' : '') +
+        (nFound ? '<button data-box="0">Mark all not done</button>' : '') + '<button data-box="x">Cancel</button></div>';
     var wrap = $('.map-wrap'); wrap.appendChild(boxPop);
     var r = wrap.getBoundingClientRect();
     boxPop.style.left = Math.max(8, Math.min(pt.x - r.left, r.width - boxPop.offsetWidth - 8)) + 'px';
@@ -30,7 +30,7 @@
       var bt = e.target.closest('[data-box]'); if (!bt) return;
       closeBoxPop(); if (bt.dataset.box === 'x') return;
       var v = bt.dataset.box === '1', changed = S.setFoundMany(ids, v);
-      U.toast(changed.length + ' marked ' + (v ? 'found' : 'not found'), { label: 'Undo', fn: function () { App.UI.undo(); } }, 7000);
+      U.toast(changed.length + ' marked ' + (v ? 'done' : 'not done'), { label: 'Undo', fn: function () { App.UI.undo(); } }, 7000);
     };
     var b0 = boxPop.querySelector('button'); if (b0) b0.focus();
   }

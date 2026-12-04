@@ -64,7 +64,7 @@ Note: "undgå vand" i 4.1 er ikke lavet – der findes ingen land/vand-data for 
 | 4.4 | Opdeling af `js/app.js` og `js/views.js` (≈ 485 linjer hver) i mindre moduler før de vokser mere | M |
 | 4.5 | Simple tests af `Store.merge`, ruteplanen og 100%-vægtningen (node, ingen framework) | M |
 
-## Fase 5 – Mere QoL på kortet (forslag)
+## Fase 5 – Mere QoL på kortet ✅ færdig 4. dec 2026
 
 Allerede rettet: helt færdige klynger var en grøn klat uden tal – nu er de nedtonede som fundne markører, med tal og et lille ✓.
 
@@ -80,6 +80,7 @@ Allerede rettet: helt færdige klynger var en grøn klat uden tal – nu er de n
 | 5.8 | **Gemte filtre** (fx "Kun samleobjekter", "Trofæ-jagt") som ét-kliks knapper | Skifter fokus uden at klikke 10 typer til/fra | M |
 | 5.9 | Dagligt mål på dashboardet (fx 25 fund/dag) med ring og streak | Motivation og tempo mod 100% | S |
 | 5.10 | Kopiér "hvad mangler"-listen som tekst (til Discord/noter) | Del eller planlæg uden for appen | S |
+| 5.11 | **Eget ord pr. type**: Completed (løb, drone trials, missioner, aktiviteter, stunts), Robbed (røverier), Unlocked (fences), Bought (garager), Collected (kort, magasiner, playlists), Found (resten) | "Fundet" giver ikke mening for et løb | S |
 
 ---
 

@@ -33,9 +33,9 @@ App.Hotkeys = (function () {
     if (subId) {
       var it = f.kind === 'sub' && f.itemId && D.get(f.itemId);
       if (!it || S.isFound(it.id)) it = nearestUnfound(subId);
-      if (!it) return 'Every ' + ((D.sub(subId) || {}).name || 'marker') + ' is already found';
+      if (!it) return 'Every ' + ((D.sub(subId) || {}).name || 'marker') + ' is already ' + D.verb(subId).lower;
       S.setFound(it.id, true);
-      return '✓ ' + it.name + ' found';
+      return null;                                   // js/app.js shows "✓ Completed: …" with an Undo button
     }
     if (f.kind === 'mission' || f.kind === 'clitem') {
       var d = F.describe(f) || {};

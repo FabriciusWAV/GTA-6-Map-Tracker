@@ -42,6 +42,25 @@
       '</div></div>';
   }
 
+  /* ---------------- daily goal + streak (gta6tracker.goal.v1) ---------------- */
+  var LS_GOAL = 'gta6tracker.goal.v1';
+  function goalOf() { var g = U.lsGet(LS_GOAL, null); return g && g.perDay > 0 ? g.perDay : 25; }
+  function goalHtml() {
+    var goal = goalOf(), found = S.get().found, perDay = {};
+    Object.keys(found).forEach(function (id) { var k = dayKey(found[id]); perDay[k] = (perDay[k] || 0) + 1; });
+    var now = new Date(), today = perDay[dayKey(now)] || 0, streak = 0;
+    /* days in a row that reached the goal; today counts once it is reached */
+    for (var i = today >= goal ? 0 : 1; i < 400; i++) {
+      var d = new Date(now.getTime() - i * 864e5);
+      if ((perDay[dayKey(d)] || 0) >= goal) streak++; else break;
+    }
+    var pct = Math.min(100, today / goal * 100);
+    return '<div class="stat big goal-stat"><div class="ring goal' + (today >= goal ? ' met' : '') + '" style="--p:' + pct.toFixed(1) + '"><span>' + today + '</span></div>' +
+      '<div><b>Today</b><small>' + (today >= goal ? 'Goal of ' + goal + ' reached 🎉' : (goal - today) + ' more to reach today’s goal of ' + goal) +
+      ' · ' + (streak ? '🔥 ' + streak + ' day' + (streak > 1 ? 's' : '') + ' in a row' : 'no streak yet') + '</small>' +
+      '<button class="link" data-goal>Change goal</button></div></div>';
+  }
+
   /* ---------------- dashboard ---------------- */
   function dashboard(el, ctx) {
     var o = D.overall(), pc = U.pct(o.found, o.total), sc = D.completionScore(), sh = D.shownPct();
@@ -54,7 +73,8 @@
           '<div><b>100% completion</b><small>' + (sh.psn ? 'in-game, from PlayStation · site estimate ' + sh.est.toFixed(1) + '%' : 'in-game estimate') + ' · ' + sc.done + ' / ' + sc.total + ' requirements met</small></div></div>' +
         '<div class="stat big"><div class="ring plat" style="--p:' + U.pct(trDone, tr.length) + '"><span>' + trDone + '</span></div>' +
           '<div><b>Platinum</b><small>' + trDone + ' / ' + tr.length + ' trophies</small></div></div>' +
-        '<div class="stat"><b>' + o.found + '</b><small>map locations found</small></div>' +
+        goalHtml() +
+        '<div class="stat"><b>' + o.found + '</b><small>map locations done</small></div>' +
       '</div>' +
       progressHtml() +
       '<h2 class="sec">Biggest remaining wins</h2>' +
@@ -83,6 +103,11 @@
     el.onclick = function (e) {
       var f = e.target.closest('[data-frame]'), r = e.target.closest('[data-reveal]'), u = e.target.closest('[data-act-undo]');
       if (u) { App.Activity.undo(+u.dataset.actUndo); return; }
+      if (e.target.closest('[data-goal]')) {
+        var n = parseInt(prompt('How many things do you want to tick off per day?', goalOf()), 10);
+        if (n > 0 && n < 10000) { U.lsSet(LS_GOAL, { perDay: n }); if (App.Backup) App.Backup.schedule(); dashboard(el, ctx); }
+        return;
+      }
       if (f) ctx.frameSub(f.dataset.frame);
       if (r) ctx.reveal(r.dataset.reveal);
     };

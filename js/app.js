@@ -21,7 +21,7 @@
       'magazines', 'kenton-shipwrecks', 'underwater-discoveries', 'stunts', 'points-of-interest', 'landmarks']);   // categories before "known" existed
     allSubIds().forEach(function (id) { if (known.indexOf(id) < 0 && !D.sub(id).defaultOff) F.subs.add(id); });
   })();
-  function saveF() { U.lsSet(LS_F, { subs: Array.from(F.subs), known: allSubIds(), status: F.status, collapsed: F.collapsed }); }
+  function saveF() { U.lsSet(LS_F, { subs: Array.from(F.subs), known: allSubIds(), status: F.status, collapsed: F.collapsed }); if (presets) renderPresets(); }
   saveF();
 
   var selected = null, view = 'map';
@@ -158,6 +158,41 @@
   $('#showAll').onclick = function () { F.subs = new Set(allSubIds().filter(function (id) { return !D.sub(id).defaultOff; })); saveF(); renderTree(); renderMap(); };
   $('#hideAll').onclick = function () { F.subs.clear(); saveF(); renderTree(); renderMap(); };
 
+  /* ---------------- saved filter views: one click switches types + status ---------------- */
+  var LS_P = 'gta6tracker.presets.v1', presets = U.lsGet(LS_P, []);
+  if (!Array.isArray(presets)) presets = [];
+  function curSubs() { return Array.from(F.subs).filter(function (id) { return D.sub(id); }); }   // ids of types that still exist
+  function samePreset(p) {
+    var cur = curSubs(), want = p.subs.filter(function (id) { return D.sub(id); });
+    return p.status === F.status && cur.length === want.length && want.every(function (id) { return F.subs.has(id); });
+  }
+  function renderPresets() {
+    var row = $('#presetRow'); if (!row) return;
+    row.innerHTML = presets.map(function (p, k) {
+      return '<span class="pre-chip' + (samePreset(p) ? ' on' : '') + '"><button data-pre="' + k + '" title="Show: ' + U.esc(p.subs.length + ' types · ' + p.status) + '">' + U.esc(p.name) + '</button>' +
+        '<button class="pre-x" data-pre-del="' + k + '" title="Delete this view" aria-label="Delete ' + U.esc(p.name) + '">×</button></span>';
+    }).join('') + '<button class="pre-add" data-pre-add title="Save the types and status you see now as a one-click view">＋ Save view</button>';
+  }
+  $('#presetRow').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pre], [data-pre-del], [data-pre-add]'); if (!b) return;
+    if (b.hasAttribute('data-pre-add')) {
+      var name = prompt('Name for this view (e.g. "Collectibles", "Trophy hunt"):'); if (!name || !name.trim()) return;
+      presets = presets.filter(function (p) { return p.name !== name.trim(); });
+      presets.push({ name: name.trim().slice(0, 30), subs: curSubs(), status: F.status });
+      U.lsSet(LS_P, presets); renderPresets(); U.toast('Saved view: ' + name.trim()); return;
+    }
+    if (b.dataset.preDel != null) {
+      var d = presets[+b.dataset.preDel];
+      if (d && confirm('Delete the view "' + d.name + '"?')) { presets.splice(+b.dataset.preDel, 1); U.lsSet(LS_P, presets); renderPresets(); }
+      return;
+    }
+    var p = presets[+b.dataset.pre]; if (!p) return;
+    F.subs = new Set(p.subs.filter(function (id) { return D.sub(id); })); F.status = p.status || 'all';
+    saveF(); renderTree(); renderStatus(); renderMap(); renderPresets();
+  });
+  window.addEventListener('storage', function (e) { if (e.key === LS_P) { presets = U.lsGet(LS_P, []) || []; renderPresets(); } });
+  renderPresets();
+
   /* panel collapse */
   function setPanel(open) {
     $('#sidebar').classList.toggle('closed', !open);
@@ -192,7 +227,7 @@
     p.dataset.item = it.id;
     var cat = D.cat(it.category), sub = D.sub(it.subcategory), f = S.isFound(it.id), img = U.safeUrl(it.image, true);
     var srcUrl = it.source && /^https?:\/\//i.test(it.source.url) ? it.source.url : '';
-    var tracked = D.tracked(it.subcategory), sp = D.subProgress(sub.id), req = reqForSub(sub.id);
+    var tracked = D.tracked(it.subcategory), sp = D.subProgress(sub.id), req = reqForSub(sub.id), vb = D.verb(sub.id);
     p.hidden = false;
     p.innerHTML =
       '<div class="pn-head">' +
@@ -206,17 +241,17 @@
         '<div class="badges">' +
           '<span class="badge v-' + it.verification + '">' + U.esc(D.verifLabel(it.verification)) + '</span>' +
           (it.approx ? '<span class="badge v-approx" title="' + (it.near ? 'Within ~50 m of a named landmark' : 'Position is area-level only') + '">' + (it.near ? '≈ Near ' + U.esc(it.near) : '≈ Area only') + '</span>' : '') +
-          (tracked ? '<span class="badge ' + (f ? 'is-found' : 'is-todo') + '">' + (f ? 'Found ' + U.timeAgo(S.foundAt(it.id)) : 'Not found') + '</span>' : '') +
+          (tracked ? '<span class="badge ' + (f ? 'is-found' : 'is-todo') + '">' + (f ? vb.done + ' ' + U.timeAgo(S.foundAt(it.id)) : vb.not) + '</span>' : '') +
         '</div>' +
-        (tracked ? '<button class="btn-found' + (f ? ' is-found' : '') + '" id="pFound">' + App.Icons.svg('check') + '<span>' + (f ? 'Found' : 'Mark as Found') + '</span>' + (f ? '<small>Undo</small>' : '<kbd>F</kbd>') + '</button>' +
+        (tracked ? '<button class="btn-found' + (f ? ' is-found' : '') + '" id="pFound">' + App.Icons.svg('check') + '<span>' + (f ? vb.done : vb.mark) + '</span>' + (f ? '<small>Undo</small>' : '<kbd>F</kbd>') + '</button>' +
           '<div class="pn-mini">' +
-            (!f ? '<button id="pFoundNext" title="Mark found and fly to the nearest unfound of this type (Shift+F)">Found &amp; next <kbd>⇧F</kbd></button>' : '') +
-            (sp.found < sp.mapped ? '<button id="pNext" title="Fly to the nearest unfound ' + U.esc(sub.name) + ' (J)">Next unfound <kbd>J</kbd></button>' : '') +
+            (!f ? '<button id="pFoundNext" title="Mark ' + vb.lower + ' and fly to the nearest one left of this type (Shift+F)">' + vb.done + ' &amp; next <kbd>⇧F</kbd></button>' : '') +
+            (sp.found < sp.mapped ? '<button id="pNext" title="Fly to the nearest ' + U.esc(sub.name) + ' still left (J)">Next one left <kbd>J</kbd></button>' : '') +
           '</div>' +
           '<div class="pn-prog"><span>' + U.esc(sub.name) + '</span><b>' + sp.found + ' / ' + (sp.total || sp.mapped) + '</b>' + (req ? '<small>' + req.target + ' needed for 100%</small>' : '') +
           '<div class="bar"><i style="width:' + U.pct(sp.found, sp.total || sp.mapped) + '%"></i></div></div>' +
           (sp.found < sp.mapped ? '<button class="pn-route" data-route-sub="' + U.esc(sub.id) + '" data-route-from="' + U.esc(it.id) + '" title="Plan a route through the nearest markers you have not found yet">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg><span>Route to the nearest unfound</span></button>' : '') : '') +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg><span>Route through the nearest ones left</span></button>' : '') : '') +
         (it.approx ? '<p class="approx-note">' + (it.near ? U.esc(it.description) : 'Area only – use the hint below.') + ' Drag the marker in Quick map mode (Q) to pin the exact spot.</p>' : '') +
         (it.location ? '<h3>Location</h3><p>' + U.esc(it.location) + '</p>' : '') +
         (it.description && !it.approx ? '<h3>Description</h3><p>' + U.esc(it.description) + '</p>' : '') +
@@ -319,7 +354,8 @@
     undoing = false;
     if (u.ids) { U.toast('Undone: ' + u.ids.length + ' markers marked ' + (u.value ? 'found' : 'not found') + (undoStack.length ? ' (' + undoStack.length + ' more)' : '')); return u; }
     var it = D.get(u.id);
-    U.toast('Undone: ' + (u.value ? 'found' : 'not found') + (it ? ' – ' + it.name : '') + (undoStack.length ? ' (' + undoStack.length + ' more)' : ''));
+    var uv = it ? D.verb(it.subcategory) : { lower: 'found', not: 'not found' };
+    U.toast('Undone: ' + (u.value ? uv.lower : uv.not.toLowerCase()) + (it ? ' – ' + it.name : '') + (undoStack.length ? ' (' + undoStack.length + ' more)' : ''));
     return u;
   }
 
@@ -508,7 +544,8 @@
   S.subscribe(function (ch) {
     if (ch.type !== 'found' || undoing) return;
     var it = D.get(ch.id); if (!it) return;
-    U.toast((ch.value ? 'Found: ' : 'Not found: ') + it.name + '  (Ctrl+Z)', { label: 'Undo', fn: function () {
+    var cv = D.verb(it.subcategory);
+    U.toast((ch.value ? '✓ ' + cv.done + ': ' : cv.not + ': ') + it.name + '  (Ctrl+Z)', { label: 'Undo', fn: function () {
       var last = undoStack[undoStack.length - 1];
       if (last && last.id === ch.id && last.value === ch.value) undoStack.pop();
       undoing = true; S.setFound(ch.id, !ch.value); undoing = false;
@@ -524,7 +561,7 @@
     onSelect: function (id) { select(id, false); },
     onPick: function (c) { openEditor(null, c); },
     onBox: function (b, pt) { if (App.BoxSelect) App.BoxSelect(b, pt); },
-    onContext: function (c) { if (!M.isAddMode()) U.copy(c.x + ', ' + c.y, 'Copied coordinates'); },
+    onContext: function (c) { if (M.isAddMode()) return; if (App.Guide) App.Guide.context(c); else U.copy(c.x + ', ' + c.y, 'Copied coordinates'); },
     onCursor: function (c, z) { $('#cursorCoords').textContent = 'X ' + c.x + ' m  Y ' + c.y + ' m  ·  Z' + z.toFixed(2); },
     onLayer: function (name) { document.querySelectorAll('#layerSwitch button').forEach(function (b) { b.classList.toggle('on', b.dataset.layer === name); }); },
     onAddMode: function (on) { $('#mapHint').hidden = !on; $('#addMode').classList.toggle('on', on); },

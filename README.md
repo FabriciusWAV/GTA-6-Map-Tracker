@@ -51,6 +51,16 @@ If the map opens with empty progress (for example after clearing browser data, o
 
 ## Map filters and shortcuts
 
+**Saved views:** under *Map index*, *＋ Save view* stores the types and status you see now as a one-click chip (e.g. "Collectibles", "Trophy hunt"). The chip that matches the current filters is highlighted; × deletes it.
+
+**Hover (mouse):** a marker shows its name, type, whether it is done and its first screenshot. A cluster lists what is inside it (e.g. "2 × Collectible Cards · 2 left"). A cluster with only one type shows that type's icon with the count; a cluster where everything is done is faded with a small ✓. Markers you ticked off today glow softly.
+
+**Right-click** (long-press on a phone) on the map: *I'm here – what's near?* drops a blue pin and lists the 12 closest things you still need, across every type, with direction and distance (*Route through these* plans a route). *Copy coordinates* is in the same menu.
+
+**Edge arrow:** when the next route stop or the pinned marker of your current task is off-screen, an arrow at the edge of the map points to it with the distance; click it to fly there.
+
+**Words per type:** races, drone trials, missions and activities are *Completed*, robberies *Robbed*, fences *Unlocked*, garages *Bought*, cards, magazines and playlists *Collected*, everything else *Found*.
+
 Above the map index: **All**, **To do** (not found), **Found** and **Needed**. *Needed* shows only what still counts: it hides found markers and every type you have already finished for 100%, unless a trophy still needs more of it (e.g. a trophy that wants all 125 flamingos). Points of interest and landmarks, which count for nothing, are hidden too. In the map index, finished types are greyed out and moved to the bottom of their group.
 
 After you mark a marker found (or not found), a message with **Undo** shows for a few seconds.
@@ -61,11 +71,13 @@ The map reopens where you left it. Every marker has its own link (`#map/<marker-
 
 **Search** forgives one typo per word and also matches the area and your notes. Start with a type to narrow it down: `flamingo: ocean`. **Shift + drag** a box on the map to mark every visible marker in it found (or not found) at once; Ctrl+Z undoes the whole box.
 
-The **Dashboard** shows a bar per day for the last 30 days, your pace (map markers per play day) and roughly how many play days the remaining 100% markers take. Below it, the **Activity** list shows your last 200 changes (markers, area boxes, trophies, counters), each with its own Undo. The 100% Checklist and Platinum pages have a search bar (`/`), and the checklist can hide everything completed. *What's missing* remembers its filter and sort.
+The **Dashboard** has a daily goal (*Today*, 25 by default – *Change goal*) with a 🔥 streak of days in a row that reached it, and shows a bar per day for the last 30 days, your pace (map markers per play day) and roughly how many play days the remaining 100% markers take. Below it, the **Activity** list shows your last 200 changes (markers, area boxes, trophies, counters), each with its own Undo. The 100% Checklist and Platinum pages have a search bar (`/`), and the checklist can hide everything completed. *What's missing* remembers its filter and sort.
 
 Leaflet and the fonts are stored in `vendor/`, and the service worker keeps a copy of the app, so the tracker opens without internet.
 
 ## What's missing
+
+*Copy as text* copies the list (with what is left and the 100% gain per line) for Discord or your notes.
 
 The **What's missing** tab lists everything between you and 100% and the Platinum in one place: every unfinished 100% requirement and every trophy you don't have yet. It shows how much is left ("6 left", "$50,000 left") and how much each line adds to the 100% score. Sort by *Closest to done* or *Biggest 100% gain*, or show only 100% or only Platinum. Each line has a button to its markers, checklist or counter. A trophy that comes from the same counter as a 100% line (e.g. *You WAiNKer!* and WAiNK Locations) is shown as a tag on that line instead of twice; the tag says if the trophy needs more than 100% does.
 
