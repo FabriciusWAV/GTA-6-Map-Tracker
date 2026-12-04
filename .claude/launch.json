@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["scripts/serve.mjs", "5174"],
       "port": 5174
+    },
+    {
+      "name": "vi-map-5173",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve.mjs", "5173"],
+      "port": 5173
     }
   ]
 }

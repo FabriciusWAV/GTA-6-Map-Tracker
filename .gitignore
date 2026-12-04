@@ -8,3 +8,6 @@ data/psn-trophies.json
 tiles/
 data/backups/
 data/progress-live.json
+
+# Stream Deck plugin log
+tools/streamdeck/*.sdPlugin/plugin.log

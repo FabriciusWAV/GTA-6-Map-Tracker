@@ -1,0 +1,46 @@
+{
+  "Name": "VI Map Tracker",
+  "Version": "1.0.0.0",
+  "Author": "VI Map Tracker",
+  "Description": "Live counts and one-press actions for the local VI Map Tracker.",
+  "UUID": "com.vimap.tracker",
+  "Icon": "imgs/plugin",
+  "Category": "VI Map Tracker",
+  "CategoryIcon": "imgs/category",
+  "URL": "http://127.0.0.1:5173",
+  "CodePath": "bin/plugin.js",
+  "Nodejs": { "Version": "20", "Debug": "disabled" },
+  "PropertyInspectorPath": "pi/index.html",
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "6.5" },
+  "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
+  "Actions": [
+    {
+      "UUID": "com.vimap.tracker.action",
+      "Name": "Tracker action",
+      "Tooltip": "Found, found + next, next, undo, route, hide found, area %, or switch page",
+      "Icon": "imgs/action",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": true,
+      "States": [{ "Image": "imgs/key-action", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.vimap.tracker.type",
+      "Name": "Type counter",
+      "Tooltip": "Live found / needed for one type. Press: make it the current task",
+      "Icon": "imgs/type",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "States": [{ "Image": "imgs/key-type", "ShowTitle": false }]
+    },
+    {
+      "UUID": "com.vimap.tracker.overall",
+      "Name": "Completion",
+      "Tooltip": "100% completion and trophies",
+      "Icon": "imgs/overall",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "States": [{ "Image": "imgs/key-overall", "ShowTitle": false }]
+    }
+  ]
+}

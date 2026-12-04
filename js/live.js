@@ -40,7 +40,7 @@
         else return;
         var look = App.Icons.look(s);
         cats.push({ id: s.id, name: s.name, group: c.name, cur: cur, max: max, color: look.bg, fg: look.fg, sheet: look.sheet || null,
-                    svg: look.sheet ? '' : App.Icons.svg(look.glyph) });
+                    svg: look.sheet ? '' : App.Icons.svg(look.glyph), glyph: App.Icons.svg(look.glyph) });   // glyph: always vector (Stream Deck keys)
       });
     });
     var groups = D.completion().groups.map(function (g) {
@@ -52,7 +52,7 @@
     return {
       pct: +sh.pct.toFixed(2), pctSource: sh.psn ? 'psn' : 'estimate', estPct: +sc.pct.toFixed(2), reqDone: sc.done, reqTotal: sc.total,
       trophies: { done: trDone, total: tr.length, platinum: plat ? D.trophyProgress(plat).done : false },
-      cats: cats, groups: groups, last: last, session: App.Session ? App.Session.stats() : null, focus: App.Focus ? App.Focus.describe() : null, track: trackables(), updatedAt: Date.now()
+      cats: cats, groups: groups, last: last, session: App.Session ? App.Session.stats() : null, focus: App.Focus ? App.Focus.describe() : null, focusRef: App.Focus ? App.Focus.get() : null, track: trackables(), updatedAt: Date.now()
     };
   }
 

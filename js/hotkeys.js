@@ -13,6 +13,7 @@
      route      start a route through the current type, or stop the route
      hide       hide / show found markers (like H)
      areas      area completion % on the map (like A)
+     task       &sub=<type id>: make that type the current task and show it
      page-map | page-dashboard | page-checklist | page-platinum |
      page-missing | page-overlay | page-play   switch page
    ========================================================================== */
@@ -83,9 +84,15 @@ App.Hotkeys = (function () {
     toMap(); setTimeout(function () { R.start(sub); }, 120); return null;
   }
   function hide() { toMap(); var on = App.UI.status() === 'todo'; App.UI.setStatus(on ? 'all' : 'todo'); return on ? 'Showing found markers' : 'Hiding found markers'; }
+  function task(ev) {
+    var s = ev && D.sub(ev.sub); if (!s) return 'Unknown type';
+    F.set({ kind: 'sub', id: s.id, itemId: '' });
+    if (App.UI.frameSub) App.UI.frameSub(s.id);
+    return 'Current task: ' + s.name;
+  }
   function areas() { if (!App.AreaView || !App.AreaView.togglePct) return null; toMap(); App.AreaView.togglePct(); return null; }
   var ACT = {
-    found: found, foundnext: foundNext, next: next, undo: undo, route: route, hide: hide, areas: areas
+    found: found, foundnext: foundNext, next: next, undo: undo, route: route, hide: hide, areas: areas, task: task
   };
 
   function run(ev) {
@@ -96,7 +103,7 @@ App.Hotkeys = (function () {
       try { if (localStorage.getItem(key) === id) return; localStorage.setItem(key, id); } catch (e) {}
       var msg;
       var a = String(ev.action);
-      if (ACT[a]) msg = ACT[a]();
+      if (ACT[a]) msg = ACT[a](ev);
       else if (/^page-[a-z]+$/.test(a)) { location.hash = '#' + a.slice(5); return; }
       else return;
       if (msg) U.toast(msg);

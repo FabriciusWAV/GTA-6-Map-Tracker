@@ -27,7 +27,17 @@ A tracker tab must be open. The keys call `POST http://127.0.0.1:5173/api/hotkey
 
 ### Stream Deck
 
-Every Stream Deck key can call the same endpoint, with more actions than F9/F10. A tracker tab must be open (it can be in the background).
+**Plugin (recommended):** `node scripts/install-streamdeck.mjs` copies `tools/streamdeck/com.vimap.tracker.sdPlugin` into the Stream Deck app and restarts it (`--remove` uninstalls). Then, in the Stream Deck app, the category *VI Map Tracker* has three keys:
+
+| Key | Shows | Press |
+|---|---|---|
+| **Tracker action** | the action, plus the current task's icon and count for found / found + next / next / route | the chosen action (list below) |
+| **Type counter** | one type's icon, name and found / needed, live, with a progress bar | makes it the current task and shows it on the map |
+| **Completion** | the 100% ring and trophies | opens the Dashboard (or another page) |
+
+Pick the action or type in the key's settings. Keys update live while a tracker tab is open; they dim when the tracker isn't running. The server port (5173) can be changed in any key's settings. The plugin has no dependencies and runs on the Stream Deck app's own Node.js; it writes a small `plugin.log` in its folder. `tests/streamdeck.test.mjs` runs it against a fake Stream Deck app.
+
+**Without the plugin:** every Stream Deck key can call the same endpoint, with more actions than F9/F10. A tracker tab must be open (it can be in the background).
 
 1. In the Stream Deck app, install a free plugin that can send an HTTP **POST** from the Marketplace, for example *API Ninja* or *Web Requests*. The built-in *Website* action only opens a browser tab, so it won't work.
 2. Drag the plugin's request action onto a key. Method **POST**, URL `http://127.0.0.1:5173/api/hotkey?action=…` with one of the actions below. No body or headers are needed.
@@ -42,6 +52,7 @@ Every Stream Deck key can call the same endpoint, with more actions than F9/F10.
 | `route` | Starts a route through the nearest ones left of the current type; press again to stop it |
 | `hide` | Hides / shows found markers (like **H**) |
 | `areas` | Area completion % on the map, on / off (like **A**) |
+| `task&sub=<type id>` | Makes that type the current task and shows it on the map (e.g. `task&sub=stunts`) |
 | `page-map`, `page-dashboard`, `page-checklist`, `page-platinum`, `page-missing`, `page-overlay`, `page-play` | Switches page |
 
 A good first layout: `foundnext`, `next`, `undo`, `route`, `hide`, `page-map`, `page-missing`. Use the port your server runs on (5173 unless you started it with another). The server answers `{"ok":true,"tabs":1}`; `tabs` is how many tracker tabs are listening, so 0 means none is open. An unknown action gives `{"error":"action"}`.

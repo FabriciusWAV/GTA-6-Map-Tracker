@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VI Map Tracker</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 10px 12px 14px; background: #2d2d2d; color: #d8d8d8; font: 13px/1.4 "Segoe UI", Arial, sans-serif; }
+  .row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin: 0 0 9px; }
+  label { color: #9a9a9a; }
+  select, input { width: 100%; box-sizing: border-box; background: #3d3d3d; color: #e6e6e6; border: 0; border-radius: 4px; padding: 5px 7px; font: inherit; }
+  .hint { color: #8a8a8a; font-size: 12px; margin: 2px 0 0 100px; }
+  .status { margin: 10px 0 0; font-size: 12px; color: #8a8a8a; }
+  .status b { color: #4cc38a; font-weight: 600; } .status b.off { color: #e0648f; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="row" data-for="action"><label for="action">Does</label><select id="action"></select></div>
+  <div class="row" data-for="type"><label for="sub">Type</label><select id="sub"><option value="">Open the tracker first…</option></select></div>
+  <p class="hint" data-for="type">Shows found / needed live. Press: make it the current task and show it on the map.</p>
+  <div class="row" data-for="overall"><label for="press">On press</label><select id="press"></select></div>
+  <div class="row"><label for="port">Server port</label><input id="port" type="number" min="1" max="65535" placeholder="5173"></div>
+  <p class="status" id="status">Looking for the tracker…</p>
+
+<script>
+  var ws, uuid, ctx, actionUuid, settings = {}, globalSettings = {}, lists = null;
+  var $ = function (id) { return document.getElementById(id); };
+  function kind() { return (actionUuid || '').split('.').pop(); }
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function save() { send({ event: 'setSettings', context: uuid, payload: settings }); }
+
+  function fill() {
+    var k = kind();
+    document.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.dataset.for !== k; });
+    var acts = (lists && lists.actions) || [{ id: 'found', label: 'Found' }];
+    $('action').innerHTML = acts.map(function (a) { return '<option value="' + a.id + '">' + a.label + '</option>'; }).join('');
+    $('action').value = settings.action || 'found';
+    $('press').innerHTML = acts.filter(function (a) { return /^page-|^areas$/.test(a.id); })
+      .map(function (a) { return '<option value="' + a.id + '">' + a.label + '</option>'; }).join('');
+    $('press').value = settings.press || 'page-dashboard';
+    if (lists && lists.cats.length) {
+      var groups = {};
+      lists.cats.forEach(function (c) { (groups[c.group] = groups[c.group] || []).push(c); });
+      $('sub').innerHTML = '<option value="">Choose a type…</option>' + Object.keys(groups).map(function (g) {
+        return '<optgroup label="' + g + '">' + groups[g].map(function (c) {
+          return '<option value="' + c.id + '">' + c.name + ' (' + c.cur + '/' + c.max + ')</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+      $('sub').value = settings.sub || '';
+    }
+    $('port').value = globalSettings.port || '';
+    var st = $('status');
+    if (!lists) st.textContent = 'Looking for the tracker…';
+    else if (lists.online) st.innerHTML = '<b>Connected</b> to the tracker on port ' + (lists.port || 5173) + '.';
+    else st.innerHTML = '<b class="off">Not connected.</b> Start the tracker and keep a tab open.';
+  }
+
+  $('action').onchange = function () { settings.action = this.value; save(); };
+  $('press').onchange = function () { settings.press = this.value; save(); };
+  $('sub').onchange = function () { settings.sub = this.value; save(); };
+  $('port').onchange = function () {
+    var p = parseInt(this.value, 10); globalSettings.port = p > 0 && p < 65536 ? p : 5173;
+    send({ event: 'setGlobalSettings', context: uuid, payload: globalSettings });
+    setTimeout(function () { send({ event: 'sendToPlugin', action: actionUuid, context: uuid, payload: { refresh: true } }); }, 1500);
+  };
+
+  /* called by the Stream Deck app */
+  window.connectElgatoStreamDeckSocket = function (port, piUuid, registerEvent, info, actionInfo) {
+    uuid = piUuid;
+    try { var ai = JSON.parse(actionInfo); actionUuid = ai.action; ctx = ai.context; settings = (ai.payload && ai.payload.settings) || {}; } catch (e) {}
+    ws = new WebSocket('ws://127.0.0.1:' + port);
+    ws.onopen = function () {
+      send({ event: registerEvent, uuid: uuid });
+      send({ event: 'getGlobalSettings', context: uuid });
+      send({ event: 'sendToPlugin', action: actionUuid, context: uuid, payload: { refresh: true } });
+    };
+    ws.onmessage = function (e) {
+      var m = JSON.parse(e.data);
+      if (m.event === 'sendToPropertyInspector') { lists = m.payload; fill(); }
+      else if (m.event === 'didReceiveGlobalSettings') { globalSettings = (m.payload && m.payload.settings) || {}; fill(); }
+      else if (m.event === 'didReceiveSettings') { settings = (m.payload && m.payload.settings) || {}; fill(); }
+    };
+    fill();
+  };
+</script>
+</body>
+</html>
