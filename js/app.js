@@ -31,6 +31,29 @@
   var notes = App.Notes.all, noteOf = App.Notes.get, setNote = App.Notes.set;
   /* thin line icons for the marker panel's action row */
   function ln(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  /* stunt requirements ("Challenge: …" / "Par Time: …" in the description) as a short list */
+  var RQ = {
+    vehicle: '<path d="M5 16.5h14M6.5 16.5V19M17.5 16.5V19M4.5 16.5v-3.2l1.8-4.4A2 2 0 0 1 8.2 7.6h7.6a2 2 0 0 1 1.9 1.3l1.8 4.4v3.2"/><path d="M5 13h14"/><circle cx="8" cy="14.8" r=".6"/><circle cx="16" cy="14.8" r=".6"/>',
+    speed: '<path d="M4.5 16a8 8 0 1 1 15 0"/><path d="m12 15 4-5"/>',
+    distance: '<path d="M3 15h18M3 12v6M21 12v6"/><path d="M7 15v-2M11 15v-2M15 15v-2"/>',
+    trick: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5v4h-4"/>',
+    where: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>',
+    wanted: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>',
+    partner: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2a4.5 4.5 0 0 1 5 4.8"/>',
+    radio: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="m7 8 9-4.5"/><circle cx="15.5" cy="14" r="2.5"/><path d="M6.5 12.5h3M6.5 15.5h3"/>',
+    chain: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
+    time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>',
+    extra: '<path d="m5 12.5 4.2 4.2L19 7"/>', other: '<path d="m5 12.5 4.2 4.2L19 7"/>'
+  };
+  function reqList(ch) {
+    if (!ch.line || !App.Challenge) return '';
+    var rows = App.Challenge.parse(ch.line, ch.kind); if (!rows.length) return '';
+    return '<section class="pn-req" aria-label="What it takes"><h3>To complete</h3><ul>' + rows.map(function (r) {
+      return '<li class="rq-' + r.k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (RQ[r.k] || RQ.other) + '</svg>' +
+        '<span class="rq-k">' + App.Challenge.NAMES[r.k] + '</span><span class="rq-v">' + U.esc(r.label.replace(/^Radio: /, '')) + '</span></li>';
+    }).join('') + '</ul>' + (ch.kind === 'challenge' ? '<p class="rq-src" title="As written in the IGN guide">“' + U.esc(ch.line) + '”</p>' : '') + '</section>';
+  }
+
   var PI = {
     doneNext: ln('<path d="m4 12 4 4 7-8"/><path d="M15 16h5m-2-2 2 2-2 2"/>'),
     next: ln('<circle cx="12" cy="12" r="8.5"/><path d="M10 8.5 13.5 12 10 15.5"/>'),
@@ -278,6 +301,7 @@
     var cat = D.cat(it.category), sub = D.sub(it.subcategory), f = S.isFound(it.id), img = U.safeUrl(it.image, true);
     var srcUrl = it.source && /^https?:\/\//i.test(it.source.url) ? it.source.url : '';
     var tracked = D.tracked(it.subcategory), sp = D.subProgress(sub.id), req = reqForSub(sub.id), vb = D.verb(sub.id);
+    var ch = App.Challenge ? App.Challenge.split(it.description) : { text: it.description || '', line: '' };
     p.hidden = false;
     p.innerHTML =
       '<div class="pn-head">' +
@@ -303,10 +327,10 @@
           '</div>' +
           '<div class="pn-prog"><span>' + U.esc(sub.name) + '</span><b>' + sp.found + ' / ' + (sp.total || sp.mapped) + '</b>' + (req ? '<small>' + req.target + ' needed for 100%</small>' : '') +
           '<div class="bar"><i style="width:' + U.pct(sp.found, sp.total || sp.mapped) + '%"></i></div></div>' +
-          alsoNear(it) : '') +
+          reqList(ch) + alsoNear(it) : reqList(ch)) +
         (it.approx ? '<p class="approx-note">' + (it.near ? U.esc(it.description) : 'Area only – use the hint below.') + ' Drag the marker in Quick map mode (Q) to pin the exact spot.</p>' : '') +
         (it.location ? '<h3>Location</h3><p>' + U.esc(it.location) + '</p>' : '') +
-        (it.description && !it.approx ? '<h3>Description</h3><p>' + U.esc(it.description) + '</p>' : '') +
+        (ch.text && !it.approx ? '<h3>Description</h3><p>' + U.esc(ch.text) + '</p>' : '') +
         (it.hints.length ? '<h3>Hints</h3><ul class="hints">' + it.hints.map(function (h) { return '<li>' + U.esc(h) + '</li>'; }).join('') + '</ul>' : '') +
         '<textarea class="pn-note" id="pNote" rows="1" maxlength="2000" placeholder="Add a note…" aria-label="Your note">' + U.esc(noteOf(it.id)) + '</textarea>' +
         (it.wiki ? '<p class="meta"><a href="' + U.esc(it.wiki) + '" target="_blank" rel="noopener noreferrer">IGN guide for this location ↗</a></p>' : '') +

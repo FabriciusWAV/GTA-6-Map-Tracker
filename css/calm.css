@@ -235,3 +235,14 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(3px); }
 .blip.xs { width: 16px; height: 16px; border-radius: 4px; }
 .blip.xs svg { width: 11px; height: 11px; }
 .blip.xs.spr-tile .spr { --s: 16px; }
+
+/* marker panel: what a stunt takes */
+.pn-req { margin: 14px 0 6px; padding: 12px 14px 10px; border-radius: 14px; background: rgba(255, 255, 255, .045); }
+.pn-req h3 { margin: 0 0 8px; }
+.pn-req ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.pn-req li { display: grid; grid-template-columns: 18px 64px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+.pn-req li svg { width: 17px; height: 17px; color: var(--accent); }
+.pn-req .rq-k { color: var(--muted); font-size: 12px; }
+.pn-req .rq-v { color: var(--text); font-weight: 600; }
+.pn-req .rq-src { margin: 9px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+.pn-near button > .blip { flex: none; }   /* the icon is a span too: don't let it stretch */
