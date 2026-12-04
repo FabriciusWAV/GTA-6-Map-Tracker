@@ -88,6 +88,8 @@ The top bar shows five pages (Map, Dashboard, 100% Checklist, Platinum, What's m
 
 **Marker panel:** *Also near* lists the other things you still need within 400 m. **Ctrl+Y** (or Ctrl+Shift+Z) redoes what Ctrl+Z undid. **Alt+click** a type in the map index to show only that type; Alt+click it again for the rest.
 
+**Kinds of stunts:** under *Stunts* in the map index, small toggles show or hide Stunt Jumps, Under the Bridge, Knife Flights and Base Jumps one by one (Alt+click: only that kind). Routes, **J** and the Stream Deck *next* skip hidden kinds. Other types can get the same toggles with a `kinds` entry in `data/config.js`.
+
 **Backup dot:** the dot in the top right is green when the last backup was saved, amber while saving and red when the server is not reachable (click it for the backup options).
 
 **Saved views:** under *Map index*, *＋ Save view* stores the types and status you see now as a one-click chip (e.g. "Collectibles", "Trophy hunt"). The chip that matches the current filters is highlighted; × deletes it.

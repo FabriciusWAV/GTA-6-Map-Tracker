@@ -224,3 +224,14 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(3px); }
 .stat.big > div:not(.ring) > small { margin-top: 3px; line-height: 1.4; }
 .stat.big > div:not(.ring) > button { margin-top: 6px; }
 #tabs { scrollbar-width: none; } #tabs::-webkit-scrollbar { display: none; }
+
+/* kinds of a type (Stunts): small toggles under its row */
+.mi-kinds { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 6px 8px 36px; list-style: none; }
+.mi-kind { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .06); color: var(--text); font: 500 11.5px var(--font); cursor: pointer; }
+.mi-kind:hover { background: rgba(255, 255, 255, .1); }
+.mi-kind small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mi-kind.off { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); color: var(--muted); }
+.mi-kind.off .blip { opacity: .35; filter: grayscale(1); }
+.blip.xs { width: 16px; height: 16px; border-radius: 4px; }
+.blip.xs svg { width: 11px; height: 11px; }
+.blip.xs.spr-tile .spr { --s: 16px; }

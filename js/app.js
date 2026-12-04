@@ -9,8 +9,10 @@
   var F = {
     subs: new Set(Array.isArray(saved.subs) ? saved.subs : allSubIds().filter(function (id) { return !D.sub(id).defaultOff; })),
     status: ['all', 'todo', 'done', 'need'].indexOf(saved.status) >= 0 ? saved.status : 'all',
-    collapsed: saved.collapsed || {}
+    collapsed: saved.collapsed || {},
+    hidKinds: saved.hidKinds && typeof saved.hidKinds === 'object' ? saved.hidKinds : {}   // { stunts: ['Knife Flight'] }
   };
+  function kindHidden(i) { var h = F.hidKinds[i.subcategory]; return !!(h && h.length && h.indexOf(App.Icons.kindOf(i)) >= 0); }
   /* categories added after the filters were saved are switched on automatically
      (`known` = every category that existed when the filters were last saved) */
   (function () {
@@ -21,7 +23,7 @@
       'magazines', 'kenton-shipwrecks', 'underwater-discoveries', 'stunts', 'points-of-interest', 'landmarks']);   // categories before "known" existed
     allSubIds().forEach(function (id) { if (known.indexOf(id) < 0 && !D.sub(id).defaultOff) F.subs.add(id); });
   })();
-  function saveF() { U.lsSet(LS_F, { subs: Array.from(F.subs), known: allSubIds(), status: F.status, collapsed: F.collapsed }); if (presets) renderPresets(); }
+  function saveF() { U.lsSet(LS_F, { subs: Array.from(F.subs), known: allSubIds(), status: F.status, collapsed: F.collapsed, hidKinds: F.hidKinds }); if (presets) renderPresets(); }
   saveF();
 
   var selected = null, view = 'map';
@@ -77,7 +79,7 @@
     if (F.status === 'need') return needed(i);
     return F.status === 'all' || (F.status === 'done') === S.isFound(i.id);
   }
-  function visible() { return D.items().filter(function (i) { return F.subs.has(i.subcategory) && D.shown(i.subcategory) && passStatus(i); }); }
+  function visible() { return D.items().filter(function (i) { return F.subs.has(i.subcategory) && D.shown(i.subcategory) && passStatus(i) && !kindHidden(i); }); }
 
   /* ---------------- Map Index (sidebar) ---------------- */
   var I = App.Icons;
@@ -127,14 +129,35 @@
             countHtml(s, p) +
             (p.mapped ? '<button class="mi-loc" data-act="locate" title="Show ' + U.esc(s.name) + ' on the map">' + I.svg('locate') + '</button>' : '<span class="mi-loc-sp"></span>') +
             '<span class="mi-eye' + (on ? '' : ' off') + '" aria-hidden="true">' + I.svg(on ? 'eye' : 'eyeoff') + '</span>' +
-          '</li>';
+          '</li>' + (on && s.kinds ? kindChips(s) : '');
         }).join('') + '</ul></section>';
     }).join('');
+  }
+
+  /* one small toggle per kind of a type (Stunts: jumps, bridges, knife flights, base jumps) */
+  function kindChips(s) {
+    var hid = F.hidKinds[s.id] || [], n = {};
+    D.items().forEach(function (i) {
+      if (i.subcategory !== s.id) return;
+      var k = I.kindOf(i), c = n[k] || (n[k] = { found: 0, all: 0, item: i }); c.all++; if (S.isFound(i.id)) c.found++;
+    });
+    return '<li class="mi-kinds">' + Object.keys(s.kinds).filter(function (k) { return n[k]; }).map(function (k) {
+      var off = hid.indexOf(k) >= 0;
+      return '<button class="mi-kind' + (off ? ' off' : '') + '" data-act="kind" data-kind="' + U.esc(k) + '" data-sub="' + s.id + '" aria-pressed="' + !off + '" title="' + (off ? 'Show ' : 'Hide ') + U.esc(k) + 's · Alt+click: only these">' +
+        I.tile(I.look(s, n[k].item), 'xs') + '<span>' + U.esc(k) + '</span><small>' + n[k].found + '/' + n[k].all + '</small></button>';
+    }).join('') + '</li>';
   }
 
   var soloPrev = null;      // the types shown before Alt+click picked one
   function treeAct(t) {
     var cat = D.cat(t.closest('[data-cat]').dataset.cat), act = t.dataset.act, row = t.closest('[data-sub]');
+    if (act === 'kind') {
+      var ks = D.sub(t.dataset.sub), kk = t.dataset.kind, h = (F.hidKinds[ks.id] || []).slice();
+      if (t._solo) { var others = Object.keys(ks.kinds).filter(function (x) { return x !== kk; }); h = h.length === others.length && h.indexOf(kk) < 0 ? [] : others; }
+      else if (h.indexOf(kk) >= 0) h.splice(h.indexOf(kk), 1); else h.push(kk);
+      if (h.length) F.hidKinds[ks.id] = h; else delete F.hidKinds[ks.id];
+      saveF(); renderTree(); renderMap(); return;
+    }
     if (act === 'collapse') { F.collapsed[cat.id] = !F.collapsed[cat.id]; saveF(); renderTree(); return; }
     if (act === 'cat-eye') {
       var anyOn = cat.subs.some(function (s) { return F.subs.has(s.id); });
@@ -343,7 +366,7 @@
   function nearestUnfound(subId, from, skip, skipPassed) {
     var best = null, bd = Infinity;
     D.items().forEach(function (i) {
-      if (i.subcategory !== subId || i.id === skip || S.isFound(i.id) || !D.shown(i.subcategory) || (skipPassed && backStack.indexOf(i.id) >= 0)) return;
+      if (i.subcategory !== subId || i.id === skip || S.isFound(i.id) || !D.shown(i.subcategory) || kindHidden(i) || (skipPassed && backStack.indexOf(i.id) >= 0)) return;
       var dx = i.world.x - from.x, dy = i.world.y - from.y, d = dx * dx + dy * dy;
       if (d < bd) { bd = d; best = i; }
     });
@@ -629,7 +652,7 @@
     view: function () { return view; },
     showSub: function (subId) { if (!F.subs.has(subId)) { F.subs.add(subId); saveF(); renderTree(); renderMap(); } },
     status: function () { return F.status; },
-    select: select, selected: function () { return selected; }, reveal: reveal, openEditor: openEditor, next: jumpNext, note: noteOf, undo: undoLast, needed: needed,
+    select: select, selected: function () { return selected; }, reveal: reveal, kindHidden: kindHidden, openEditor: openEditor, next: jumpNext, note: noteOf, undo: undoLast, needed: needed,
     visible: visible, closeSidebar: closeSidebarMobile
   };
 

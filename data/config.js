@@ -96,7 +96,7 @@ window.GTA_CONFIG = {
         { id: 'underwater-discoveries', sheet: [6, 10], name: 'Underwater Discoveries', blip: 'chest',     color: '#24272e', fg: '#86c8ea', documented: false, total: 33 },
         { id: 'stunts', sheet: [10, 3],                 name: 'Stunts',                 blip: 'ramp',
           /* own icon per kind of stunt (IGN type) – stunt jumps keep the ramp */
-          kinds: { 'Under the Bridge': { sheet: [11, 1], blip: 'underbridge' }, 'Knife Flight': { sheet: [6, 12], blip: 'knifeflight' }, 'Base Jump': { sheet: [1, 13], blip: 'parachute' } },      color: '#24272e', fg: '#efb54d', documented: false, total: 397 },
+          kinds: { 'Stunt Jump': {}, 'Under the Bridge': { sheet: [11, 1], blip: 'underbridge' }, 'Knife Flight': { sheet: [6, 12], blip: 'knifeflight' }, 'Base Jump': { sheet: [1, 13], blip: 'parachute' } },      color: '#24272e', fg: '#efb54d', documented: false, total: 397 },
         { id: 'points-of-interest', hidden: true,     name: 'Points of Interest',     blip: 'building',  color: '#24272e', fg: '#cfd6e0', documented: false, total: null },
         /* reference only: GTADB landmark data – hidden by default, not counted as progress */
         { id: 'landmarks', hidden: true, name: 'Landmarks (GTADB)', blip: 'landmark', color: '#3a404b', fg: '#dfe5ee', documented: false, total: null, track: false, defaultOff: true }

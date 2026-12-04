@@ -140,7 +140,7 @@ App.Icons = (function () {
   }
 
   return {
-    svg: svg, tile: tile, sprite: sprite, glyphForTags: glyphForTags,
+    svg: svg, tile: tile, sprite: sprite, glyphForTags: glyphForTags, kindOf: kindOf,
     usingSheet: function () { return useSheet; },
     setSheet: function (on) { try { localStorage.setItem(LS_SET, on ? 'sheet' : 'recreated'); } catch (e) {} location.reload(); },
     origin: function (name) { return (G[name] || G.building).o; },

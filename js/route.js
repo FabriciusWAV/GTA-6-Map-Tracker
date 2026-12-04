@@ -20,6 +20,7 @@ App.Route = (function () {
   function candidates(spec) {
     return D.items().filter(function (i) {
       if (!i.world || S.isFound(i.id) || spec.subs.indexOf(i.subcategory) < 0) return false;
+      if (App.UI && App.UI.kindHidden && App.UI.kindHidden(i)) return false;           // e.g. knife flights switched off
       if (spec.area && (!App.AreaView || App.AreaView.areaOf(i) !== spec.area)) return false;
       if (spec.area && App.UI && App.UI.needed && !App.UI.needed(i)) return false;
       return true;
