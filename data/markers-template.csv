@@ -1,0 +1,2 @@
+id,name,category,subcategory,x,y,world_x,world_y,description,location,hints,image,verification,source,source_url
+example-flamingo-01,Cocaine Flamingo #1,collectibles,cocaine-flamingos,0.5,0.5,,,"Replace with a verified description","Area name","First hint|Second hint",,unverified,Source name,https://example.com

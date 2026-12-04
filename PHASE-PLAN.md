@@ -1,0 +1,71 @@
+# VI Map Tracker – faseplan (QoL først)
+
+Udgangspunkt (4. dec 2026): trackeren har allerede kort, 100%-checkliste, Platinum, "What's missing", ruteplanlægger, session-tæller, område-oversigt, OBS-overlay, PSN-sync og auto-backup. Planen bygger derfor mest videre på det, der findes, og fjerner små irritationer i det daglige brug.
+
+Størrelse: **S** = under en time · **M** = et par timer · **L** = en dag eller mere.
+
+---
+
+## Fase 0 – Oprydning og sikkerhedsnet (gør først)
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 0.1 | `.env.txt` ligger ved siden af `.env` og er **ikke** i `.gitignore`. Slet den eller tilføj den til `.gitignore`, og tjek at `scripts/serve.mjs` aldrig serverer den | Kan indeholde PSN-tokenet | S |
+| 0.2 | `git init` + første commit (med den nuværende `.gitignore`) | Ingen historik i dag – én dårlig ændring kan ikke rulles tilbage | S |
+| 0.3 | Hent Leaflet, MarkerCluster og fonte lokalt (`vendor/`) i stedet for CDN, og lad `sw.js` cache dem | Kortet virker så også offline / uden net på LAN | S |
+| 0.4 | Uploadede billeder (IndexedDB) med i backup – fx som separat `data/backups/images/`-mappe | I dag går de tabt ved ryddet browserdata | M |
+
+## Fase 1 – Hurtige QoL-gevinster på kortet
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 1.1 | **Husk kortposition** (centrum + zoom) mellem besøg | Man starter altid forfra på hele Leonida | S |
+| 1.2 | **Dybe links**: `#map/<marker-id>` åbner markøren; knap "Kopiér link" i panelet | Del/gem et bestemt sted, også til telefonen | S |
+| 1.3 | **Næste/forrige ufundne af samme type**: `J` / `K` flyver dertil og åbner panelet | Hurtigere end at finde den næste i ruteplanen eller listen | S |
+| 1.4 | `F` markerer fundet **og** hopper (valgfrit) videre til næste nærmeste | Én tast pr. flamingo i stedet for tre klik | S |
+| 1.5 | **Fortryd-historik**: `Ctrl+Z` på kortet fortryder sidste "found/not found" (flere trin), ikke kun den korte toast | Fejlklik opdages ofte for sent | S |
+| 1.6 | **Personlig note pr. markør** (fritekst, gemt + backet op) | Fx "kræver båd", "kom tilbage om natten" | S |
+| 1.7 | Fanegenveje: `Alt+1…6` til Map / Dashboard / Checklist / Platinum / Missing / OBS. Tilføj dem i `?`-listen | Hurtig navigation uden mus | S |
+| 1.8 | Kopiér koordinater (X/Y) ved klik på cursor-udlæsningen | Nyttigt til egne markører og fejlrapporter | S |
+
+## Fase 2 – Lister, søgning og overblik
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 2.1 | **Søg + "skjul færdige"** på 100% Checklist og Platinum-siden | Lange lister (91 + 68 missioner, 78 challenges, 61 våben) | M |
+| 2.2 | Bedre kortsøgning: tolerant over for stavefejl, filtrér på type (`flamingo: ocean`), viser område og om den er fundet | Hurtigere at finde én bestemt markør | M |
+| 2.3 | **Aktivitetslog**: sidste 50 handlinger (fundet, mission, trofæ) med tid og "fortryd"; data findes allerede (`Store.recent`) | Overblik over hvad der skete i går | M |
+| 2.4 | **Masse-markering**: Shift+træk et rektangel på kortet → markér alle synlige i området som fundet/ikke fundet | Når man importerer gammel fremgang fra spillet | M |
+| 2.5 | Dashboard: graf over fremgang pr. dag (fra fundet-tidsstempler) og "estimeret tid til 100%" | Motivation og planlægning | M |
+| 2.6 | Husk filtre/sortering på "What's missing" | Små ting, man ellers sætter hver gang | S |
+
+## Fase 3 – Second screen / spil-tilstand
+
+Trackeren bruges mens man spiller, så telefonen eller en anden skærm skal være let at betjene.
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 3.1 | **Kompakt "companion"-visning** (`#play`): kun nuværende opgave, store knapper (Fundet / Næste / Fortryd), mini-kort | Én hånd på controlleren, én på telefonen | M |
+| 3.2 | Hold skærmen tændt (Wake Lock API) i companion-visning | Telefonen slukker ikke midt i en rute | S |
+| 3.3 | QR-kode i værktøjsmenuen med LAN-adressen (når serveren kører med `--lan`) | Slip for at taste IP'en på telefonen | S |
+| 3.4 | PWA-manifest + ikon, så den kan "installeres" på telefon/pc | Åbner som app uden adresselinje | S |
+| 3.5 | Live-sync mellem enheder via serverens SSE (som overlayet allerede bruger) i stedet for kun backup-merge | Fundet på telefonen vises straks på pc'en | M |
+| 3.6 | Browser-notifikation/lyd når et PSN-trofæ låses op (genbrug overlay-alerts) | Ser det uden OBS | S |
+
+## Fase 4 – Større tilføjelser (valgfrit)
+
+| # | Ændring | Str. |
+|---|---|---|
+| 4.1 | Ruteplan over **flere typer** på én gang (fx alle ufundne i et område) og med "undgå vand" som simpel heuristik | L |
+| 4.2 | Globale genvejstaster mens spillet har fokus (via launcheren `tools/launcher/Start.cs`): fx F9 = "fundet" på nuværende opgave | L |
+| 4.3 | Profiler (flere gennemspilninger / spillere) med hver sin fremgang | M |
+| 4.4 | Opdeling af `js/app.js` og `js/views.js` (≈ 485 linjer hver) i mindre moduler før de vokser mere | M |
+| 4.5 | Simple tests af `Store.merge`, ruteplanen og 100%-vægtningen (node, ingen framework) | M |
+
+---
+
+### Foreslået rækkefølge
+1. Fase 0 (især 0.1 og 0.2) – ca. en time.
+2. Fase 1 i én omgang – det er de mest mærkbare forbedringer for mindst arbejde.
+3. Fase 3.1–3.3 hvis du spiller med telefonen ved siden af; ellers Fase 2.
+4. Fase 4 efter behov.

@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Completion Overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@500;600;700&display=swap">
+<!--
+  OBS overlay for the VI Map Tracker.
+  Add as an OBS "Browser" source:  http://localhost:5173/overlay.html   (the port serve.mjs runs on)
+  Keep the tracker open in a normal browser – every change is pushed here instantly.
+
+  URL options (combine with &):
+    layout=card | bar | ring | task | trophy | session
+                                    card = default; task = only your current task (pin in the tracker);
+                                    trophy = invisible until you earn a PlayStation trophy, then a popup
+    alerts=0                        no trophy popup on the other layouts
+    session=1                       card layout: add a "This session" line
+                                    (layout=session = only that: found, trophies and +% since you started playing)
+    task=0                          card layout: hide the "Now" block for the current task
+    track=sub:cocaine-flamingos     with layout=task: always show this one thing (sub:/req:/trophy: + id) instead of the pinned task
+    cats=cocaine-flamingos,stunts   categories to list (default: a useful set), cats=none to hide
+    trophies=0                      hide the Platinum line
+    popup=0                         no "Found: …" popup
+    title=My 100% run               custom title
+    accent=d0577f                   accent colour (hex, no #)
+    scale=1.25                      size multiplier
+    bg=0                            no panel background (just text with shadow)
+    opacity=60                      panel background opacity in % (default 82, mini tracker 62)
+
+  Build the URL with the OBS Overlay tab in the tracker (index.html#overlay).
+-->
+<style>
+  :root { --accent: #d0577f; --ok: #62c28a; --plat: #a9bcd8; --text: #eef0f3; --muted: #9aa0aa; --panel: rgba(13,15,18,.82); --line: rgba(255,255,255,.1); --s: 1; }
+  html, body { margin: 0; background: transparent; color: var(--text); font: 600 calc(14px * var(--s)) 'Inter', system-ui, sans-serif; overflow: hidden; }
+  .cond { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .wrap { display: inline-block; padding: calc(10px * var(--s)); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: calc(12px * var(--s)); box-shadow: 0 8px 28px rgba(0,0,0,.45); backdrop-filter: blur(6px); }
+  body.nobg .panel { background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+  body.nobg * { text-shadow: 0 2px 6px rgba(0,0,0,.85); }
+
+  /* ---- card ---- */
+  .card { width: calc(330px * var(--s)); padding: calc(14px * var(--s)) calc(16px * var(--s)); display: grid; gap: calc(10px * var(--s)); }
+  .head { display: flex; align-items: center; gap: calc(14px * var(--s)); }
+  .ring { --p: 0; position: relative; flex: none; width: calc(78px * var(--s)); height: calc(78px * var(--s)); border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), rgba(255,255,255,.1) 0); transition: --p .8s; display: grid; place-items: center; }
+  .ring::before { content: ''; position: absolute; inset: calc(7px * var(--s)); border-radius: 50%; background: #111317; }
+  body.nobg .ring::before { background: rgba(0,0,0,.55); }
+  .ring b { position: relative; font: 700 calc(22px * var(--s)) 'Barlow Condensed', sans-serif; }
+  .title { font-size: calc(13px * var(--s)); color: var(--muted); }
+  .big { font: 700 calc(30px * var(--s))/1 'Barlow Condensed', sans-serif; letter-spacing: .02em; }
+  .sub { font-size: calc(11.5px * var(--s)); color: var(--muted); margin-top: calc(2px * var(--s)); }
+  .plat { display: flex; align-items: center; gap: calc(8px * var(--s)); font-size: calc(12.5px * var(--s)); }
+  .medal { width: calc(16px * var(--s)); height: calc(16px * var(--s)); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e6eef8, #6f86a8); box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
+  .plat .bar { flex: 1; }
+  .bar { height: calc(5px * var(--s)); border-radius: 9px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 9px; background: var(--accent); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .plat .bar i { background: var(--plat); }
+  .cats { display: grid; gap: calc(7px * var(--s)); }
+  .cat { display: grid; grid-template-columns: calc(18px * var(--s)) 1fr auto; gap: 3px calc(8px * var(--s)); align-items: center; font-size: calc(12.5px * var(--s)); }
+  .cat .bar { grid-column: 2 / 4; height: calc(3px * var(--s)); }
+  .cat .bar i { background: var(--c, var(--accent)); }
+  .cat.done .bar i { background: var(--ok); }
+  .cat .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .cat .n b { color: var(--text); }
+  .cat.done .n, .cat.done .n b { color: var(--ok); }
+  .ico { width: calc(18px * var(--s)); height: calc(18px * var(--s)); border-radius: 4px; background: var(--c); color: var(--f, #fff); display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  .ico svg { width: 72%; height: 72%; }
+  .spr { --sz: calc(18px * var(--s)); width: var(--sz); height: var(--sz); background: url(assets/blips/sheet.webp) no-repeat;
+    background-size: calc(var(--sz) * 16) calc(var(--sz) * 16.142857); background-position: calc(var(--sz) * var(--x) * -1) calc(var(--sz) * var(--y) * -1); }
+
+  /* ---- bar ---- */
+  .strip { display: flex; align-items: center; gap: calc(14px * var(--s)); padding: calc(8px * var(--s)) calc(14px * var(--s)); }
+  .strip .pct { font: 700 calc(24px * var(--s))/1 'Barlow Condensed', sans-serif; }
+  .strip .bar { width: calc(260px * var(--s)); height: calc(7px * var(--s)); }
+  .strip > * { white-space: nowrap; flex: none; }
+  .strip .sep { width: 1px; align-self: stretch; background: var(--line); }
+
+  /* ---- ring only ---- */
+  .solo { padding: calc(8px * var(--s)); display: grid; justify-items: center; gap: 4px; }
+  .solo .ring { width: calc(120px * var(--s)); height: calc(120px * var(--s)); }
+  .solo .ring b { font-size: calc(32px * var(--s)); }
+
+  /* ---- found popup ---- */
+  .pop { position: fixed; left: calc(10px * var(--s)); bottom: calc(10px * var(--s)); display: flex; align-items: center; gap: calc(10px * var(--s));
+    padding: calc(9px * var(--s)) calc(14px * var(--s)); border-left: 3px solid var(--ok); transform: translateY(140%); opacity: 0;
+    transition: transform .45s cubic-bezier(.2,.9,.2,1.2), opacity .3s; }
+  .pop.show { transform: none; opacity: 1; }
+  .pop small { display: block; color: var(--ok); font-size: calc(11px * var(--s)); }
+  .pop b { font-size: calc(14px * var(--s)); }
+  .off { position: fixed; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #e06666; display: none; }
+  body.offline .off { display: block; }
+  /* ---- current task ---- */
+  .task { width: calc(330px * var(--s)); padding: calc(13px * var(--s)) calc(15px * var(--s)); display: grid; gap: calc(9px * var(--s)); }
+  .t-head { display: flex; align-items: center; gap: calc(11px * var(--s)); }
+  .t-head .ico, .t-head .spr, .t-head .medal { --sz: calc(34px * var(--s)); width: var(--sz); height: var(--sz); flex: none; }
+  .t-head .ico { border-radius: calc(7px * var(--s)); }
+  .t-name { min-width: 0; flex: 1; }
+  .t-name small { display: block; color: var(--accent); font-size: calc(11px * var(--s)); }
+  .t-name b { display: block; font: 700 calc(21px * var(--s))/1.05 'Barlow Condensed', sans-serif; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-n { font: 700 calc(30px * var(--s))/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .t-n small { font-size: .6em; color: var(--muted); }
+  .t-n b { display: inline-block; }
+  .t-n.bump b { animation: bump .7s cubic-bezier(.2,.9,.2,1.3); color: var(--ok); }
+  @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.4); } 100% { transform: scale(1); } }
+  .task .bar { height: calc(6px * var(--s)); }
+  .task.done .bar i { background: var(--ok); }
+  .task.done .t-n { color: var(--ok); }
+  .t-next { display: flex; gap: calc(9px * var(--s)); align-items: center; font-size: calc(12px * var(--s)); color: var(--muted); border-top: 1px solid var(--line); padding-top: calc(8px * var(--s)); }
+  .t-next img { width: calc(64px * var(--s)); height: calc(40px * var(--s)); object-fit: cover; border-radius: 5px; flex: none; }
+  .t-next b { color: var(--text); display: block; font-size: calc(13px * var(--s)); }
+  .t-next span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .t-next.got b { color: var(--ok); }
+  .now { display: grid; grid-template-columns: auto 1fr auto; gap: 4px calc(8px * var(--s)); align-items: center; padding: calc(8px * var(--s)) calc(10px * var(--s));
+    border-radius: calc(8px * var(--s)); background: rgba(255,255,255,.05); border-left: 3px solid var(--accent); font-size: calc(12.5px * var(--s)); }
+  .now .cond { color: var(--accent); font-size: calc(11px * var(--s)); }
+  .now .t-n { font-size: calc(18px * var(--s)); }
+  .now .bar { grid-column: 1 / 4; height: calc(4px * var(--s)); }
+  .now.done { border-left-color: var(--ok); } .now.done .bar i { background: var(--ok); }
+  .m-gold { background: radial-gradient(circle at 35% 30%, #fff1b8, #c8962e); }
+  .m-silver { background: radial-gradient(circle at 35% 30%, #ffffff, #8e98a6); }
+  .m-bronze { background: radial-gradient(circle at 35% 30%, #f3c79a, #9a5b2c); }
+  /* ---- minimal single tracker ---- */
+  .mini { display: inline-grid; gap: calc(6px * var(--s)); min-width: calc(200px * var(--s)); padding: calc(8px * var(--s)) calc(12px * var(--s)) calc(9px * var(--s));
+    border-radius: calc(8px * var(--s)); background: var(--mini, rgba(10,11,14,.62)); border-color: rgba(255,255,255,.06); box-shadow: none; }
+  .mi-row { display: flex; align-items: center; gap: calc(8px * var(--s)); }
+  .mi-row .ico, .mi-row .spr, .mi-row .medal { --sz: calc(18px * var(--s)); width: var(--sz); height: var(--sz); flex: none; background-color: transparent; box-shadow: none; }
+  .mi-row .ico { color: var(--f, #fff); }
+  .mi-row .medal { background-color: initial; }
+  .mi-name { flex: 1; font: 600 calc(15px * var(--s))/1 'Barlow Condensed', sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  .mini .t-n { font: 600 calc(17px * var(--s))/1 'Barlow Condensed', sans-serif; margin-left: calc(10px * var(--s)); }
+  .mini .t-n small { font-size: .8em; }
+  .mini .bar { height: 2px; background: rgba(255,255,255,.08); }
+  .mini .bar i { background: var(--accent); }
+  .mini.done .bar i { background: var(--ok); }
+  .mini.done .t-n { color: var(--ok); }
+  .mi-next { font-size: calc(11px * var(--s)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(260px * var(--s)); }
+  /* ---- session ---- */
+  .sessp { padding: calc(10px * var(--s)) calc(14px * var(--s)) calc(11px * var(--s)); display: grid; gap: calc(6px * var(--s)); min-width: calc(250px * var(--s)); }
+  .ss-h { display: flex; justify-content: space-between; gap: calc(16px * var(--s)); color: var(--accent); font-size: calc(12px * var(--s)); }
+  .ss-h span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ss-n { display: flex; gap: calc(22px * var(--s)); }
+  .ss-n div { display: grid; }
+  .ss-n b { font: 700 calc(30px * var(--s))/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; display: inline-block; }
+  .ss-n b.up { color: var(--ok); }
+  .ss-n b.bump { animation: bump .7s cubic-bezier(.2,.9,.2,1.3); color: var(--ok); }
+  .ss-n small { color: var(--muted); font-size: calc(11px * var(--s)); text-transform: uppercase; letter-spacing: .06em; }
+  .sline { display: flex; align-items: center; gap: calc(10px * var(--s)); font-size: calc(12px * var(--s)); color: var(--muted); border-top: 1px solid var(--line); padding-top: calc(8px * var(--s)); }
+  .sline .cond { color: var(--accent); font-size: calc(11px * var(--s)); }
+  .sline b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .sline b.up { color: var(--ok); }
+  /* ---- PlayStation trophy popup ---- */
+  .tro { --g: #c8962e; position: fixed; left: calc(10px * var(--s)); bottom: calc(10px * var(--s)); z-index: 5; width: calc(380px * var(--s)); box-sizing: border-box;
+    display: flex; align-items: center; gap: calc(12px * var(--s)); padding: calc(11px * var(--s)) calc(14px * var(--s)); overflow: hidden;
+    border-left: 3px solid var(--g); transform: translateX(calc(-110% - 20px)); opacity: 0; transition: transform .55s cubic-bezier(.2,.9,.2,1.15), opacity .35s; }
+  .tro.show { transform: none; opacity: 1; }
+  body.l-trophy .tro { position: relative; left: 0; bottom: 0; }
+  .tro::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.16) 50%, transparent 65%);
+    transform: translateX(-100%); pointer-events: none; }
+  .tro.show::after { animation: shine 1.4s .45s ease-out; }
+  @keyframes shine { to { transform: translateX(100%); } }
+  .tro-ic { position: relative; flex: none; width: calc(56px * var(--s)); height: calc(56px * var(--s)); border-radius: calc(8px * var(--s)); overflow: hidden;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--g)); box-shadow: 0 0 0 2px var(--g), 0 0 18px color-mix(in srgb, var(--g) 55%, transparent); }
+  .tro-ic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tro.show .tro-ic { animation: tro-pop .7s .2s cubic-bezier(.2,.9,.2,1.4) both; }
+  @keyframes tro-pop { 0% { transform: scale(.4) rotate(-12deg); } 100% { transform: none; } }
+  .tro-t { min-width: 0; flex: 1; }
+  .tro-t small { display: block; color: var(--g); font-size: calc(11px * var(--s)); }
+  .tro-t b { display: block; font: 700 calc(21px * var(--s))/1.1 'Barlow Condensed', sans-serif; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tro-t span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: calc(11.5px * var(--s)); line-height: 1.3; margin-top: 2px; }
+  .tro-t em { font-style: normal; color: var(--text); opacity: .8; font-size: calc(11px * var(--s)); }
+  .tro.g-platinum { --g: #a9c4ee; } .tro.g-gold { --g: #e0b04a; } .tro.g-silver { --g: #b9c2cf; } .tro.g-bronze { --g: #c17a45; }
+  .tro.g-platinum .tro-t b { color: #dce9ff; }
+  .wait { padding: calc(12px * var(--s)) calc(16px * var(--s)); color: var(--muted); font-size: calc(12px * var(--s)); }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><div class="panel wait">Waiting for the tracker… open the map in your browser.</div></div>
+<script>if (/[?&]layout=trophy(&|$)/.test(location.search)) document.getElementById('root').innerHTML = '';</script>
+<div class="panel pop" id="pop"><div><small class="cond">Found</small><b id="popName"></b></div></div>
+<div class="panel tro" id="tro" aria-live="polite"><div class="tro-ic" id="troIc"></div><div class="tro-t"><small class="cond" id="troKind"></small><b id="troName"></b><span id="troDetail"></span><em id="troRate"></em></div></div>
+<span class="off" title="Not connected to the tracker server"></span>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var layout = q.get('layout') || 'card';
+  var showT = q.get('trophies') !== '0', showPop = q.get('popup') !== '0';
+  var title = q.get('title') || '100% Completion';
+  var catsParam = q.get('cats'), showNow = q.get('task') !== '0', track = q.get('track') || '';
+  var showAlerts = layout === 'trophy' || q.get('alerts') !== '0', showSess = q.get('session') === '1';
+  var lastSess = null;
+  document.body.classList.add('l-' + layout);
+  var DEFAULT_CATS = ['cocaine-flamingos', 'basketball-hoops', 'stunts', 'waink-locations', 'illegal-operations'];
+  if (/^[0-9a-f]{6}$/i.test(q.get('accent') || '')) document.documentElement.style.setProperty('--accent', '#' + q.get('accent'));
+  var sc = parseFloat(q.get('scale')); if (sc > 0.3 && sc < 5) document.documentElement.style.setProperty('--s', sc);
+  if (q.get('bg') === '0') document.body.classList.add('nobg');
+  var op = parseInt(q.get('opacity'), 10);
+  if (op >= 0 && op <= 100) {
+    document.documentElement.style.setProperty('--panel', 'rgba(13,15,18,' + op / 100 + ')');
+    document.documentElement.style.setProperty('--mini', 'rgba(10,11,14,' + op / 100 + ')');
+  }
+
+  var root = document.getElementById('root'), last = null, shown = 0, first = true, taskKey = '', taskCur = 0;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function pct(a, b) { return b ? Math.min(100, a / b * 100) : 0; }
+  function icon(c) {
+    if (c.sheet) return '<span class="spr" style="--x:' + ((6 + 96 * (c.sheet[1] - 1)) / 84).toFixed(5) + ';--y:' + ((6 + 96 * (c.sheet[0] - 1)) / 84).toFixed(5) + '"></span>';
+    /* recreated SVG glyph (sent by the tracker; built from js/icons.js, trusted local data) */
+    var svg = /^<svg [^>]*>(<path [^>]*\/>|<circle [^>]*\/>)+<\/svg>$/.test(c.svg || '') ? c.svg : '';
+    return '<span class="ico" style="--c:' + esc(c.color) + ';--f:' + esc(c.fg) + '">' + svg + '</span>';
+  }
+  function pickCats(d) {
+    if (catsParam === 'none') return [];
+    var want = catsParam ? catsParam.split(',') : DEFAULT_CATS;
+    return want.map(function (id) { return d.cats.filter(function (c) { return c.id === id.trim(); })[0]; }).filter(Boolean);
+  }
+  function count(el, to, dec) {                     // animated number
+    var from = parseFloat(el.dataset.v || '0'), t0 = performance.now(), d = 700;
+    el.dataset.v = to;
+    (function f(t) { var k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = dec === 'int' ? Math.round(from + (to - from) * e) : (from + (to - from) * e).toFixed(dec) + (dec ? '%' : ''); if (k < 1) requestAnimationFrame(f); })(t0);
+  }
+
+  function taskIcon(f) {
+    if (f.medal) return '<span class="medal m-' + esc(f.medal) + '"></span>';
+    return f.icon ? icon(f.icon) : '';
+  }
+  /* "12 / 20" with the first number counting up; manual trophies just show a tick or a dash */
+  function taskNum(f) {
+    var numeric = /^\d+$/.test(f.curText) && f.maxText;
+    return '<span class="t-n"><b' + (numeric ? ' class="tcur"' : '') + '>' + esc(f.curText) + '</b>' + (f.maxText ? '<small> / ' + esc(f.maxText) + '</small>' : '') + '</span>';
+  }
+  /* minimal (default): icon · name · 3 / 100, hairline bar underneath. detail=1 gives the bigger card */
+  function taskHtml(f) {
+    if (q.get('detail') !== '1') {
+      return '<div class="panel mini' + (f.done ? ' done' : '') + '"><div class="mi-row">' + taskIcon(f) + '<b class="mi-name">' + esc(f.title) + '</b>' + taskNum(f) + '</div>' +
+        (f.max ? '<div class="bar"><i style="width:' + pct(f.cur, f.max) + '%"></i></div>' : '') +
+        (!track && f.next && !f.nextDone ? '<div class="mi-next">→ ' + esc(f.next) + '</div>' : '') + '</div>';
+    }
+    return '<div class="panel task' + (f.done ? ' done' : '') + '"><div class="t-head">' + taskIcon(f) +
+      '<div class="t-name"><small class="cond">' + (f.done ? 'Done \u2713 \u00b7 ' : track ? '' : 'Current task \u00b7 ') + esc(f.label) + '</small><b>' + esc(f.title) + '</b></div>' + taskNum(f) + '</div>' +
+      (f.max ? '<div class="bar"><i style="width:' + pct(f.cur, f.max) + '%"></i></div>' : '') +
+      (f.next ? '<div class="t-next' + (f.nextDone ? ' got' : '') + '">' + (f.thumb && /^https:\/\//.test(f.thumb) ? '<img src="' + esc(f.thumb) + '" alt="">' : '') +
+        '<div><b>' + (f.nextDone ? '\u2713 ' : 'Next: ') + esc(f.next) + '</b>' + (f.hint ? '<span>' + esc(f.hint) + '</span>' : '') + '</div></div>'
+        : (f.hint && !f.done ? '<div class="t-next"><span>' + esc(f.hint) + '</span></div>' : '')) + '</div>';
+  }
+  function nowHtml(f) {
+    return '<div class="now' + (f.done ? ' done' : '') + '">' + taskIcon(f) + '<div><div class="cond">Now</div><b>' + esc(f.title) + '</b></div>' + taskNum(f) +
+      (f.max ? '<div class="bar"><i style="width:' + pct(f.cur, f.max) + '%"></i></div>' : '') + '</div>';
+  }
+  /* animate the task counter: count up from the previous value of the same task, bump when it grows */
+  function animTask(f) {
+    var el = root.querySelector('.tcur'), key = f ? f.kind + '|' + f.title : '';
+    if (el && f) {
+      var from = key === taskKey ? taskCur : 0;
+      el.dataset.v = from; count(el, f.cur, 'int');
+      if (key === taskKey && f.cur > from) { var n = el.parentNode; n.classList.add('bump'); setTimeout(function () { n.classList.remove('bump'); }, 800); }
+    }
+    taskKey = key; taskCur = f ? f.cur : 0;
+  }
+
+  /* ---- session ---- */
+  function dur(since) {
+    var m = Math.max(0, Math.floor((Date.now() - since) / 60000));
+    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60 ? m % 60 + ' min' : '');
+  }
+  function gainTxt(ss) { return '+' + (ss.psn ? Math.round(ss.gain) : (+ss.gain).toFixed(1)) + '%'; }
+  function sessHtml(ss) {
+    if (!ss) return '<div class="panel wait">No session yet – open the tracker.</div>';
+    return '<div class="panel sessp"><div class="ss-h cond"><b>' + esc(q.get('title') || 'This session') + '</b><span class="ss-t" data-since="' + (+ss.since) + '">' + dur(ss.since) + '</span></div>' +
+      '<div class="ss-n"><div><b data-k="found">' + ss.found + '</b><small>found</small></div>' +
+      (ss.ticked ? '<div><b data-k="ticked">' + ss.ticked + '</b><small>missions</small></div>' : '') +
+      '<div><b data-k="trophies">' + ss.trophies + '</b><small>trophies</small></div>' +
+      '<div><b class="up">' + gainTxt(ss) + '</b><small>100%</small></div></div></div>';
+  }
+  function sessLine(ss) {
+    if (!ss) return '';
+    return '<div class="sline"><span class="cond">Session</span><span class="ss-t" data-since="' + (+ss.since) + '">' + dur(ss.since) + '</span>' +
+      '<span><b>' + ss.found + '</b> found</span><span><b>' + ss.trophies + '</b> troph' + (ss.trophies === 1 ? 'y' : 'ies') + '</span><span><b class="up">' + gainTxt(ss) + '</b></span></div>';
+  }
+  function bumpSess(ss, prev) {
+    if (!ss || !prev || prev.since !== ss.since) return;
+    ['found', 'ticked', 'trophies'].forEach(function (k) {
+      var b = root.querySelector('.ss-n b[data-k="' + k + '"]');
+      if (b && ss[k] > prev[k]) { b.classList.add('bump'); setTimeout(function () { b.classList.remove('bump'); }, 800); }
+    });
+  }
+  setInterval(function () { document.querySelectorAll('.ss-t[data-since]').forEach(function (e) { e.textContent = dur(+e.dataset.since); }); }, 20000);
+  function sessKey(ss) { return ss ? [ss.since, ss.found, ss.ticked, ss.trophies, ss.gain].join('|') : ''; }
+
+  function render(d) {
+    var tr = d.trophies || { done: 0, total: 0 };
+    if (layout === 'session') { root.innerHTML = sessHtml(d.session); bumpSess(d.session, lastSess); lastSess = d.session; return; }
+    if (layout === 'task') {
+      root.innerHTML = d.focus ? taskHtml(d.focus) : '<div class="panel wait">' + (track ? 'Unknown tracker: ' + esc(track) + '. Copy a new URL from the OBS overlay builder.' : 'No current task yet. Click a pin button on a marker, category, mission or trophy in the tracker.') + '</div>';
+      animTask(d.focus);
+      requestAnimationFrame(function () { root.querySelectorAll('.bar i[style]').forEach(function (i) { var w = i.style.width; i.style.width = '0'; requestAnimationFrame(function () { i.style.width = w; }); }); });
+      return;
+    }
+    if (layout === 'bar') {
+      root.innerHTML = '<div class="panel strip"><span class="cond title">' + esc(title) + '</span><span class="pct" id="pctNum">0%</span>' +
+        '<div class="bar"><i id="pctBar"></i></div>' +
+        (showT ? '<span class="sep"></span><span class="medal"></span><span class="cond">' + tr.done + ' / ' + tr.total + '</span>' : '') + '</div>';
+    } else if (layout === 'ring') {
+      root.innerHTML = '<div class="panel solo"><div class="ring" id="ring"><b id="pctNum">0%</b></div><span class="cond title">' + esc(title) + '</span></div>';
+    } else {
+      root.innerHTML = '<div class="panel card"><div class="head"><div class="ring" id="ring"><b id="pctNum">0%</b></div>' +
+        '<div><div class="cond title">' + esc(title) + '</div><div class="big" id="pctBig">0%</div>' +
+        '<div class="sub">' + d.reqDone + ' / ' + d.reqTotal + ' requirements met</div></div></div>' +
+        (showNow && d.focus ? nowHtml(d.focus) : '') +
+        (showSess ? sessLine(d.session) : '') +
+        (showT ? '<div class="plat"><span class="medal"></span><span class="cond">Platinum</span><div class="bar"><i style="width:' + pct(tr.done, tr.total) + '%"></i></div><span>' + tr.done + ' / ' + tr.total + '</span></div>' : '') +
+        '<div class="cats">' + pickCats(d).map(function (c) {
+          return '<div class="cat' + (c.cur >= c.max ? ' done' : '') + '" style="--c:' + esc(c.color) + '">' + icon(c) + '<span>' + esc(c.name) + '</span>' +
+            '<span class="n"><b>' + c.cur + '</b> / ' + c.max + '</span><div class="bar"><i style="width:' + pct(c.cur, c.max) + '%"></i></div></div>';
+        }).join('') + '</div></div>';
+    }
+    animTask(layout === 'card' && showNow ? d.focus : null);
+    var num = document.getElementById('pctNum'); num.dataset.v = shown; count(num, d.pct, 1);
+    var big = document.getElementById('pctBig'); if (big) { big.dataset.v = shown; count(big, d.pct, 1); }
+    var ring = document.getElementById('ring');
+    var barI = document.getElementById('pctBar');
+    requestAnimationFrame(function () {
+      if (ring) animRing(ring, shown, d.pct);
+      if (barI) barI.style.width = d.pct + '%';
+      root.querySelectorAll('.bar i[style]').forEach(function (i) { var w = i.style.width; i.style.width = '0'; requestAnimationFrame(function () { i.style.width = w; }); });
+    });
+    shown = d.pct;
+  }
+  function animRing(el, from, to) {
+    var t0 = performance.now();
+    (function f(t) { var k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 3);
+      el.style.setProperty('--p', from + (to - from) * e); if (k < 1) requestAnimationFrame(f); })(t0);
+  }
+  function showPopup(name) {
+    document.getElementById('popName').textContent = name;
+    var p = document.getElementById('pop'); p.classList.add('show');
+    clearTimeout(popup.t); popup.t = setTimeout(function () { p.classList.remove('show'); }, 4500);
+  }
+  function popup(d) {
+    if (!showPop || !d.last || first) return;
+    if (last && last.last && last.last.at === d.last.at) return;
+    if (Date.now() - d.last.at > 60000) return;           // only fresh finds
+    showPopup(d.last.name);
+  }
+  /* the overlay maker's preview can trigger a sample popup (same origin only) */
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'vi-overlay-test-popup') return;
+    if (showPop) showPopup(String(e.data.name || 'Cocaine Flamingo #12').slice(0, 80));
+  });
+  /* ---- PlayStation trophy popup: queued, one at a time ---- */
+  var troQ = [], troBusy = false, troEl = document.getElementById('tro');
+  if (layout === 'trophy') root.appendChild(troEl);          // in the flow, so the overlay maker can measure it
+  var GRADES = { platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
+  function trophyAlert(t) {
+    if (!showAlerts || !t || !t.name) return;
+    troQ.push(t); if (!troBusy) nextTrophy();
+  }
+  function nextTrophy() {
+    var t = troQ.shift(); if (!t) { troBusy = false; return; }
+    troBusy = true;
+    var g = GRADES[t.type] ? t.type : 'bronze';
+    troEl.className = 'panel tro g-' + g;
+    document.getElementById('troIc').innerHTML = /^https:\/\//.test(t.icon || '') ? '<img src="' + esc(t.icon) + '" alt="">' : '';
+    document.getElementById('troKind').textContent = (t.test ? 'Test · ' : '') + GRADES[g] + ' trophy unlocked';
+    document.getElementById('troName').textContent = String(t.name).slice(0, 80);
+    document.getElementById('troDetail').textContent = String(t.detail || '').slice(0, 160);
+    var r = parseFloat(t.rate);
+    document.getElementById('troRate').textContent = r >= 0 ? (r < 5 ? 'Rare · ' : '') + r.toFixed(1).replace(/\.0$/, '') + '% of players have it' : '';
+    void troEl.offsetWidth;
+    troEl.classList.add('show');
+    setTimeout(function () { troEl.classList.remove('show'); setTimeout(nextTrophy, 700); }, g === 'platinum' ? 10000 : 7000);
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'vi-overlay-test-trophy') return;
+    trophyAlert({ name: 'Sample Trophy', detail: 'This is how a new trophy will look on stream', type: e.data.grade || 'gold', rate: 12.3, test: true });
+  });
+  function update(d) {
+    if (!d || typeof d.pct !== 'number') return;
+    if (layout === 'trophy') { last = d; first = false; return; }
+    if (track) d.focus = (d.track || {})[track] || null;   // fixed single tracker
+    if (!last || JSON.stringify(last.cats) !== JSON.stringify(d.cats) || last.pct !== d.pct || JSON.stringify(last.trophies) !== JSON.stringify(d.trophies) ||
+        JSON.stringify(last.focus || null) !== JSON.stringify(d.focus || null) || ((showSess || layout === 'session') && sessKey(last.session) !== sessKey(d.session))) render(d);
+    popup(d); last = d; first = false;
+  }
+
+  function connect() {
+    if (!window.EventSource) return poll();
+    var es = new EventSource('api/progress/stream');
+    es.onmessage = function (e) { document.body.classList.remove('offline'); try { update(JSON.parse(e.data)); } catch (err) {} };
+    es.addEventListener('trophy', function (e) { try { trophyAlert(JSON.parse(e.data)); } catch (err) {} });
+    es.onerror = function () { document.body.classList.add('offline'); };
+    es.onopen = function () { document.body.classList.remove('offline'); };
+  }
+  function poll() {
+    fetch('api/progress', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { document.body.classList.remove('offline'); update(d); })
+      .catch(function () { document.body.classList.add('offline'); }).finally(function () { setTimeout(poll, 2000); });
+  }
+  connect();
+})();
+</script>
+</body>
+</html>

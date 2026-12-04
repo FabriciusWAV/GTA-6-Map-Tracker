@@ -1,0 +1,236 @@
+/* ==========================================================================
+   MAP ENGINE — Leaflet in GTA VI game coordinates (metres)
+   --------------------------------------------------------------------------
+   Coordinate system (same as gtadb.org):
+     world x/y in metres, origin at the map centre, y points NORTH,
+     full extent -16384 … +16384 m (32,768 m).
+     CRS.Simple: Z0 = 1024 px for the whole world (32 m per unit),
+     Z6 = 2 px per metre (native tile maximum), Z7 = smooth 2x upscaling.
+     maxZoom and disableClusteringAtZoom must be whole numbers: markercluster builds its grid levels from them.
+   Base layers:
+     "tiles"  – self-hosted GTADB day tiles  (tiles/day/{z}/{z},{y},{x}.jpg)
+     "poster" – the official Leonida poster, placed via its calibrated
+                world bounds (GTA_CONFIG.map.poster.world)
+   Every marker is stored/rendered in world metres, so both layers line up.
+   ========================================================================== */
+App.Map = (function () {
+  var U = App.util, D = App.Data, S = App.Store, cfg = window.GTA_CONFIG;
+  var HALF = 16384, MPU = 32;                       // metres per CRS unit at Z0
+  var TILE_RANGES = {                               // existing day tiles per zoom (inclusive)
+    0: [0, 2, 0, 3], 1: [1, 5, 1, 6], 2: [2, 10, 2, 12], 3: [4, 20, 4, 25],
+    4: [8, 41, 8, 51], 5: [17, 83, 17, 103], 6: [34, 167, 34, 206]
+  };
+  var LS_LAYER = 'gta6tracker.layer.v1';
+
+  var map, cluster, base = null, layerName = U.lsGet(LS_LAYER, 'tiles') === 'poster' ? 'poster' : 'tiles';
+  var markers = new Map(), selectedId = null, addMode = false, handlers = {}, lastItems = [];
+  var touched = false, pickFn = null, dragOn = false, pad = { left: 0, right: 0, bottom: 0 };
+
+  /* ---------- projection ---------- */
+  function toLL(w) { return L.latLng((w.y - HALF) / MPU, (w.x + HALF) / MPU); }
+  function fromLL(ll) { return { x: Math.round(ll.lng * MPU - HALF), y: Math.round(ll.lat * MPU + HALF) }; }
+  function boundsLL(b) { return L.latLngBounds(toLL({ x: b.minX, y: b.minY }), toLL({ x: b.maxX, y: b.maxY })); }
+  // area covered by real tiles (from the Z6 tile range: 4 CRS units per Z6 tile)
+  var CONTENT = L.latLngBounds([-(TILE_RANGES[6][3] + 1) * 4, TILE_RANGES[6][0] * 4], [-TILE_RANGES[6][2] * 4, (TILE_RANGES[6][1] + 1) * 4]);
+  var WORLD = L.latLngBounds([-1024, 0], [0, 1024]);
+
+  function fitOpts(extra) {
+    var o = { paddingTopLeft: [pad.left + 20, 20], paddingBottomRight: [pad.right + 20, 20] };
+    for (var k in extra) o[k] = extra[k];
+    return o;
+  }
+
+  /* ---------- tile layer: lazy, bounded, no 404s ---------- */
+  var DayTiles = L.GridLayer.extend({
+    createTile: function (c, done) {
+      var r = TILE_RANGES[c.z];
+      if (!r || c.x < r[0] || c.x > r[1] || c.y < r[2] || c.y > r[3]) {
+        var empty = document.createElement('div');
+        setTimeout(function () { done(null, empty); }, 0);   // outside the map: no request
+        return empty;
+      }
+      var img = document.createElement('img');
+      img.alt = ''; img.decoding = 'async'; img.draggable = false;
+      img.onload = function () { img.onload = img.onerror = null; done(null, img); };
+      img.onerror = function () { img.onload = img.onerror = null; img.style.visibility = 'hidden'; done(null, img); };
+      img.src = cfg.map.tiles.url.replace(/\{z\}/g, c.z).replace('{x}', c.x).replace('{y}', c.y);
+      return img;
+    }
+  });
+  function tileLayer() {
+    return new DayTiles({
+      // minNativeZoom 0: below Z0 (small phones) Leaflet scales the Z0 tiles down instead of asking for Z-1
+      tileSize: 256, minZoom: -2, minNativeZoom: 0, maxNativeZoom: 6, maxZoom: 7, noWrap: true, bounds: WORLD,
+      keepBuffer: 4, updateWhenZooming: false, className: 'day-tiles',
+      attribution: cfg.map.tiles.attribution
+    });
+  }
+
+  /* ---------- poster layer (optional / user-uploaded replacement) ---------- */
+  function idb() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) return rej(new Error('no idb'));
+      var r = indexedDB.open('gta6tracker', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function idbOp(mode, fn) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('kv', mode), st = tx.objectStore('kv'), req = fn(st);
+        tx.oncomplete = function () { res(req && req.result); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  var idbGet = function (k) { return idbOp('readonly', function (s) { return s.get(k); }).catch(function () { return null; }); };
+  var idbSet = function (k, v) { return idbOp('readwrite', function (s) { return s.put(v, k); }); };
+  var idbDel = function (k) { return idbOp('readwrite', function (s) { return s.delete(k); }).catch(function () {}); };
+
+  function posterLayer() {
+    return idbGet('mapImage').then(function (stored) {
+      var url = stored && stored.dataUrl ? stored.dataUrl : cfg.map.poster.image;
+      return L.imageOverlay(url, boundsLL(cfg.map.poster.world), { className: 'map-img', attribution: cfg.map.poster.attribution });
+    });
+  }
+
+  function setBase(name) {
+    layerName = name === 'poster' ? 'poster' : 'tiles';
+    U.lsSet(LS_LAYER, layerName);
+    var p = layerName === 'tiles' ? Promise.resolve(tileLayer()) : posterLayer();
+    return p.then(function (layer) {
+      if (base) map.removeLayer(base);
+      base = layer.addTo(map);
+      if (base.bringToBack) base.bringToBack();
+      handlers.onLayer && handlers.onLayer(layerName);
+    });
+  }
+
+  /* ---------- markers ---------- */
+  /* Blip marker: small coloured tile + recreated glyph (see js/icons.js). */
+  function icon(item) {
+    var sub = D.sub(item.subcategory), f = S.isFound(item.id), look = App.Icons.look(sub, item);
+    var cls = 'mk' + (f ? ' found' : '') + (item.id === selectedId ? ' sel' : '') + (item.verification === 'demo' ? ' demo' : '') + (item.approx ? ' approx' : '');
+    if (look.sheet) cls += ' mk-spr';
+    return L.divIcon({
+      className: 'mk-wrap',
+      html: '<div class="' + cls + '" style="--bg:' + look.bg + ';--fg:' + look.fg + '">' + (look.sheet ? App.Icons.sprite(look.sheet) : App.Icons.svg(look.glyph)) +
+            (f ? '<i class="mk-check">' + App.Icons.svg('check') + '</i>' : '') + '</div>',
+      iconSize: [24, 24], iconAnchor: [12, 12]
+    });
+  }
+  function clusterIcon(cl) {
+    var kids = cl.getAllChildMarkers(), n = kids.length;
+    var found = kids.filter(function (m) { return S.isFound(m.options.itemId); }).length;
+    var size = n < 10 ? 28 : n < 100 ? 32 : 38;
+    return L.divIcon({
+      className: 'mk-wrap',
+      html: '<div class="cl' + (found === n ? ' all' : '') + '" style="width:' + size + 'px;height:' + size + 'px"><b>' + n + '</b>' +
+            (found && found < n ? '<i style="--p:' + Math.round(found / n * 100) + '"></i>' : '') + '</div>',
+      iconSize: [size, size]
+    });
+  }
+
+  function init(el, h) {
+    handlers = h || {};
+    map = L.map(el, {
+      crs: L.CRS.Simple, minZoom: -1, maxZoom: 7, zoomSnap: 0.25, zoomDelta: 0.5,
+      wheelPxPerZoomLevel: 90, wheelDebounceTime: 30, attributionControl: false, zoomControl: false,
+      maxBounds: CONTENT.pad(0.25), maxBoundsViscosity: 0.8
+    });
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
+    map.fitBounds(CONTENT, fitOpts());               // cluster layer needs a view before markers are added
+    cluster = L.markerClusterGroup({
+      showCoverageOnHover: false, maxClusterRadius: 46, disableClusteringAtZoom: 5,   // must be an integer (markercluster grid levels)
+      spiderfyOnMaxZoom: true, chunkedLoading: true, iconCreateFunction: clusterIcon
+    });
+    map.addLayer(cluster);
+    map.on('click', function (e) {
+      if (pickFn) { pickFn(fromLL(e.latlng)); return; }
+      if (addMode && handlers.onPick) { var c = fromLL(e.latlng); setAddMode(false); handlers.onPick(c); }
+    });
+    map.on('mousemove', function (e) { handlers.onCursor && handlers.onCursor(fromLL(e.latlng), map.getZoom()); });
+    ['wheel', 'mousedown', 'touchstart'].forEach(function (ev) {
+      el.addEventListener(ev, function () { touched = true; }, { passive: true });
+    });
+    if (window.ResizeObserver) new ResizeObserver(function () {
+      map.invalidateSize();
+      if (!touched && el.clientWidth) map.fitBounds(CONTENT, fitOpts({ animate: false }));
+    }).observe(el);
+    return setBase(layerName);
+  }
+
+  function render(items) {
+    lastItems = items || [];
+    if (!cluster) return;
+    cluster.clearLayers(); markers.clear();
+    var ms = lastItems.map(function (it) {
+      var drag = dragOn && (it.origin === 'user' || it.approx);
+      var m = L.marker(toLL(it.world), { icon: icon(it), itemId: it.id, title: it.name, riseOnHover: true, draggable: drag });
+      if (drag) m.on('dragend', function () { handlers.onMove && handlers.onMove(it.id, fromLL(m.getLatLng())); });
+      m.on('click', function () { handlers.onSelect && handlers.onSelect(it.id); });
+      markers.set(it.id, m);
+      return m;
+    });
+    cluster.addLayers(ms);
+  }
+
+  function refresh(id) {
+    var m = markers.get(id), it = D.get(id);
+    if (m && it) { m.setIcon(icon(it)); cluster.refreshClusters(m); }
+  }
+
+  function select(id, fly) {
+    var prev = selectedId; selectedId = id;
+    if (prev) refresh(prev);
+    if (id) refresh(id);
+    if (id && fly) {
+      var it = D.get(id);
+      touched = true;
+      if (it) {
+        var z = Math.max(map.getZoom(), it.approx ? 4 : 5.5);
+        /* centre the marker in the part of the map not covered by panels (side panels on desktop, bottom sheet on phones) */
+        var pt = map.project(toLL(it.world), z).add([(pad.right - pad.left) / 2, pad.bottom / 2]);
+        map.flyTo(map.unproject(pt, z), z, { duration: 0.7 });
+      }
+    }
+  }
+
+  function frame(items) {
+    if (!items.length) return false;
+    touched = true;
+    var b = L.latLngBounds(items.map(function (i) { return toLL(i.world); }));
+    map.flyToBounds(b, fitOpts({ maxZoom: 5, duration: 0.7 }));
+    return true;
+  }
+
+  function setAddMode(on) {
+    addMode = !!on;
+    map.getContainer().classList.toggle('adding', addMode);
+    handlers.onAddMode && handlers.onAddMode(addMode);
+  }
+
+  return {
+    init: init, render: render, refresh: refresh, select: select, frame: frame,
+    setAddMode: setAddMode, isAddMode: function () { return addMode; },
+    setPick: function (fn) { pickFn = fn || null; map.getContainer().classList.toggle('adding', !!pickFn); },
+    setDraggable: function (on) { dragOn = !!on; render(lastItems); },
+    flash: function (id) {
+      var m = markers.get(id); if (!m) return;
+      var el = m.getElement && m.getElement(); if (el) { el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 900); }
+    },
+    setBase: setBase, layer: function () { return layerName; },
+    loadImageFile: function (file) {
+      return U.readFile(file, true).then(function (url) { return idbSet('mapImage', { dataUrl: url, name: file.name }); })
+        .then(function () { return setBase('poster'); });
+    },
+    resetImage: function () { return idbDel('mapImage').then(function () { return setBase(layerName); }); },
+    invalidate: function () { map && map.invalidateSize(); },
+    fitAll: function () { map.fitBounds(CONTENT, fitOpts()); },
+    setPadding: function (p) { for (var k in p) pad[k] = p[k]; },
+    toLL: toLL, fromLL: fromLL, leaflet: function () { return map; }
+  };
+})();

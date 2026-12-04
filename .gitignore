@@ -1,0 +1,10 @@
+.env
+data/psn-tokens.json
+data/psn-trophies.json
+.env.txt
+*.env.txt
+
+# large / regenerable / personal
+tiles/
+data/backups/
+data/progress-live.json

@@ -1,0 +1,75 @@
+window.App = window.App || {};
+
+App.util = (function () {
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  var toastTimer = null;
+
+  return {
+    esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); },
+
+    /* Only allow http(s), relative paths, and (optionally) inline images. */
+    safeUrl: function (u, allowData) {
+      if (!u) return '';
+      u = String(u).trim();
+      if (/^https?:\/\//i.test(u)) return u;
+      if (allowData && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(u)) return u;
+      if (!/^\/\//.test(u) && /^[\w\-./%]+$/.test(u)) return u;
+      return '';
+    },
+
+    lsGet: function (k, def) {
+      try { var v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; }
+    },
+    lsSet: function (k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+      catch (e) { App.util.toast('Could not save to browser storage'); return false; }
+    },
+
+    slug: function (s) {
+      return String(s || '').toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 60);
+    },
+
+    pct: function (a, b) { return b > 0 ? Math.round((a / b) * 100) : 0; },
+
+    download: function (name, text, type) {
+      var blob = new Blob([text], { type: type || 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    },
+
+    readFile: function (file, asDataUrl) {
+      return new Promise(function (res, rej) {
+        var r = new FileReader();
+        r.onload = function () { res(r.result); };
+        r.onerror = function () { rej(r.error); };
+        if (asDataUrl) r.readAsDataURL(file); else r.readAsText(file);
+      });
+    },
+
+    /* toast(msg) or toast(msg, { label: 'Undo', fn: function () {…} }, ms) */
+    toast: function (msg, action, ms) {
+      var el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle('has-act', !!action);
+      if (action) {
+        var b = document.createElement('button'); b.className = 'toast-act'; b.textContent = action.label;
+        b.onclick = function () { el.classList.remove('show'); clearTimeout(toastTimer); action.fn(); };
+        el.appendChild(b);
+      }
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, ms || (action ? 6000 : 2600));
+    },
+
+    timeAgo: function (ts) {
+      var s = Math.round((Date.now() - ts) / 1000);
+      if (s < 60) return 'just now';
+      if (s < 3600) return Math.round(s / 60) + ' min ago';
+      if (s < 86400) return Math.round(s / 3600) + ' h ago';
+      return Math.round(s / 86400) + ' d ago';
+    }
+  };
+})();

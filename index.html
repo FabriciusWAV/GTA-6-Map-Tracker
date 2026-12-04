@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VI Map Tracker</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#map"><span class="vi">VI</span><span>Leonida Map</span></a>
+    <nav class="tabs" id="tabs">
+      <a href="#map" data-view="map">Map</a>
+      <a href="#dashboard" data-view="dashboard">Dashboard</a>
+      <a href="#checklist" data-view="checklist">100% Checklist</a>
+      <a href="#platinum" data-view="platinum">Platinum</a>
+      <a href="#missing" data-view="missing">What's missing</a>
+      <a href="#overlay" data-view="overlay" class="tab-obs"><span class="rec-dot" aria-hidden="true"></span>OBS Overlay</a>
+    </nav>
+    <div class="overall" id="overallPill"></div>
+  </header>
+
+
+  <main>
+    <section class="view view-map" id="view-map">
+      <aside class="sidebar" id="sidebar">
+        <div class="sb-top">
+          <div class="sb-search">
+            <input id="search" type="search" placeholder="Search markers…" autocomplete="off">
+            <kbd class="sb-kbd">/</kbd>
+            <div class="search-results" id="searchResults" hidden></div>
+          </div>
+          <button class="sb-collapse" id="sbCollapse" aria-label="Hide panel" title="Hide panel">‹</button>
+        </div>
+
+        <div class="focus-bar" id="focusBar" hidden></div>
+
+        <div class="sb-block">
+          <div class="seg" id="statusSeg" role="group" aria-label="Show markers">
+            <button data-status="all">All <b id="cntAll">0</b></button>
+            <button data-status="todo" title="Hide found markers (H)">To do <b id="cntTodo">0</b></button>
+            <button data-status="done">Found <b id="cntDone">0</b></button>
+            <button data-status="need" title="Only what still counts: hides found markers and types you have already finished for 100% and the Platinum (N)">Needed <b id="cntNeed">0</b></button>
+          </div>
+        </div>
+
+        <div class="sec-head mi-title">
+          <h2>Map index</h2>
+          <span class="sec-btns"><button id="showAll">Show all</button><button id="hideAll">Hide all</button></span>
+        </div>
+
+        <div class="cat-tree" id="catTree"></div>
+
+        <details class="tools" id="tools">
+          <summary>Data &amp; map tools</summary>
+          <button id="addMode">＋ Place new marker on map</button>
+          <button id="importBtn">Import markers (JSON / CSV)</button>
+          <button id="exportBtn">Export my markers (JSON)</button>
+          <button id="mapImgBtn">Replace poster image…</button>
+          <button id="mapImgReset">Reset poster image</button>
+          <p class="muted small backup-status" id="backupStatus">Auto-backup: checking…</p>
+          <button id="backupRestore">Restore a daily server backup…</button>
+          <button id="progressExport">Download backup file</button>
+          <button id="progressImport">Restore progress…</button>
+          <label class="switch"><input type="checkbox" id="sheetToggle"> Use icon sheet (Rockstar artwork, private use)</label>
+          <p class="muted small" id="dataErrors"></p>
+        </details>
+      </aside>
+      <button class="sb-open" id="sbOpen" hidden>☰ Filters</button>
+
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-hint" id="mapHint" hidden>Click on the map to place the marker · <kbd>Esc</kbd> to cancel</div>
+        <div class="cursor-coords" id="cursorCoords"></div>
+        <div class="layer-switch" id="layerSwitch" role="group" aria-label="Base map">
+          <button data-layer="tiles" title="Detailed map tiles (gtadb.org, CC BY 4.0)">Detailed</button>
+          <button data-layer="poster" title="Official Leonida poster">Poster</button>
+        </div>
+        <div class="empty-map" id="emptyMap" hidden></div>
+      </div>
+
+      <aside class="panel" id="panel" hidden aria-live="polite"></aside>
+    </section>
+
+    <section class="view page" id="view-dashboard" hidden></section>
+    <section class="view page" id="view-checklist" hidden></section>
+    <section class="view page" id="view-platinum" hidden></section>
+    <section class="view page" id="view-overlay" hidden></section>
+    <section class="view page" id="view-missing" hidden></section>
+  </main>
+
+  <dialog id="editor" class="editor">
+    <form method="dialog" id="editorForm">
+      <h2 id="editorTitle">New marker</h2>
+      <div class="grid2">
+        <label>Name<input name="name" required maxlength="120"></label>
+        <label>ID <small class="muted">(auto if empty)</small><input name="id" maxlength="80" pattern="[A-Za-z0-9_.\-]+"></label>
+        <label>Category<select name="category"></select></label>
+        <label>Subcategory<select name="subcategory"></select></label>
+        <label>X (m, east)<input name="x" type="number" step="1" min="-16384" max="16384" required></label>
+        <label>Y (m, north)<input name="y" type="number" step="1" min="-16384" max="16384" required></label>
+      </div>
+      <label>Location<input name="location" maxlength="160"></label>
+      <label>Description<textarea name="description" rows="3"></textarea></label>
+      <label>Hints <small class="muted">(one per line)</small><textarea name="hints" rows="3"></textarea></label>
+      <label>Image (relative path or https URL)<input name="image"></label>
+      <div class="grid2">
+        <label>Verification
+          <select name="verification">
+            <option value="unverified">Unverified</option>
+            <option value="community">Community</option>
+            <option value="verified">Verified</option>
+          </select>
+        </label>
+        <label>Source label<input name="sourceLabel"></label>
+      </div>
+      <label>Source URL<input name="sourceUrl" type="url" placeholder="https://"></label>
+      <p class="form-error" id="editorError"></p>
+      <div class="dlg-actions">
+        <button type="button" id="editorCancel">Cancel</button>
+        <button type="submit" class="primary">Save marker</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input type="file" id="fileImport" accept=".json,.csv,application/json,text/csv" hidden>
+  <input type="file" id="fileMap" accept="image/*" hidden>
+  <input type="file" id="fileProgress" accept=".json,application/json" hidden>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+  <script src="data/config.js"></script>
+  <script src="data/areas.js"></script>
+  <script src="data/markers.js"></script>
+  <script src="data/ign-markers.js"></script>
+  <script src="data/ign-migration.js"></script>
+  <script src="data/flamingo-snaps.js"></script>
+  <script src="data/community-markers.js"></script>
+  <script src="data/missions.js"></script>
+  <script src="data/checklists.js"></script>
+  <script src="data/completion.js"></script>
+  <script src="data/trophies.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/psn.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/focus.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/overlay-maker.js"></script>
+  <script src="js/gallery.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/quickmode.js"></script>
+  <script src="js/route.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/areaview.js"></script>
+  <script src="js/help.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/backup.js"></script>
+  <script>
+    /* cache map tiles offline (service workers need http(s), not file://) */
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poster Calibration</title>
+<style>
+  body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 14px system-ui, sans-serif; }
+  canvas { border: 1px solid #333; max-width: 100%; image-rendering: pixelated; }
+  pre { background: #1b1b1b; padding: 10px; border-radius: 6px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Poster → game-coordinate calibration</h1>
+<p>Finds where the poster image (<code>assets/leonida-map.jpg</code>) sits in GTADB world coordinates by matching
+the land/water shape of the poster against the Z3 day-tile mosaic. Output goes into
+<code>GTA_CONFIG.map.poster.world</code>.</p>
+<pre id="out">running…</pre>
+<canvas id="cv"></canvas>
+<script>
+(async function () {
+  const out = document.getElementById('out');
+  const log = (s) => { out.textContent += '\n' + s; };
+  const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+  // ---- 1. Z3 mosaic: world = 8192 px at Z3; we draw it at 1/8 -> 1024 px frame (32 m/px)
+  const R = [4, 20, 4, 25], Z = 3, F = 1024, SC = F / 8192;
+  const wc = document.createElement('canvas'); wc.width = wc.height = F;
+  const wx = wc.getContext('2d', { willReadFrequently: true });
+  wx.fillStyle = 'rgb(47,144,176)'; wx.fillRect(0, 0, F, F);
+  const jobs = [];
+  for (let y = R[2]; y <= R[3]; y++) for (let x = R[0]; x <= R[1]; x++) {
+    jobs.push(load(`../tiles/day/${Z}/${Z},${y},${x}.jpg`).then(img => wx.drawImage(img, x * 256 * SC, y * 256 * SC, 256 * SC, 256 * SC)).catch(() => {}));
+  }
+  await Promise.all(jobs);
+  log('mosaic done');
+
+  // ---- 2. poster, downscaled to 1/4
+  const poster = await load('../assets/leonida-map.jpg');
+  const PW = Math.round(poster.naturalWidth / 4), PH = Math.round(poster.naturalHeight / 4);
+  const pc = document.createElement('canvas'); pc.width = PW; pc.height = PH;
+  const px = pc.getContext('2d', { willReadFrequently: true }); px.drawImage(poster, 0, 0, PW, PH);
+  log(`poster ${poster.naturalWidth}x${poster.naturalHeight}`);
+
+  // land mask: water is cyan/teal (blue dominant, red low); land is green/sand/grey
+  const isLand = (r, g, b) => !(b > 120 && b > r + 50 && g > r + 20);
+  function mask(ctx, w, h) {
+    const d = ctx.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) m[i] = isLand(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) ? 1 : 0;
+    return m;
+  }
+  const wm = mask(wx, F, F), pm = mask(px, PW, PH);
+  // ignore poster margin, legend box (top-left), seal + title (bottom-right), compass
+  const ignore = (x, y) => x < PW * 0.04 || x > PW * 0.96 || y < PH * 0.03 || y > PH * 0.97 ||
+    (x < PW * 0.24 && y < PH * 0.20) || (x > PW * 0.66 && y > PH * 0.76) || (x > PW * 0.11 && x < PW * 0.21 && y > PH * 0.65 && y < PH * 0.75);
+
+  // ---- 3. moments for a first estimate
+  function moments(m, w, h, skip) {
+    let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (skip && skip(x, y)) continue;
+      if (m[y * w + x]) { n++; sx += x; sy += y; sxx += x * x; syy += y * y; }
+    }
+    const cx = sx / n, cy = sy / n;
+    return { n, cx, cy, sdx: Math.sqrt(sxx / n - cx * cx), sdy: Math.sqrt(syy / n - cy * cy) };
+  }
+  const mw = moments(wm, F, F), mp = moments(pm, PW, PH, ignore);
+  let s0 = ((mw.sdx / mp.sdx) + (mw.sdy / mp.sdy)) / 2;
+  let tx0 = mw.cx - s0 * mp.cx, ty0 = mw.cy - s0 * mp.cy;
+  log(`moments: s=${s0.toFixed(4)} t=(${tx0.toFixed(1)}, ${ty0.toFixed(1)})`);
+
+  // ---- 4. refine: maximise agreement (poster px -> world frame px = s*p + t)
+  // F1 score of LAND pixels (water would otherwise dominate the score)
+  let samples = [];
+  const build = (step) => { samples = []; for (let y = 0; y < PH; y += step) for (let x = 0; x < PW; x += step) if (!ignore(x, y)) samples.push(x, y, pm[y * PW + x]); };
+  function score(s, tx, ty) {
+    let tp = 0, fp = 0, fn = 0;
+    for (let i = 0; i < samples.length; i += 3) {
+      const X = Math.round(s * samples[i] + tx), Y = Math.round(s * samples[i + 1] + ty);
+      const w = (X < 0 || Y < 0 || X >= F || Y >= F) ? 0 : wm[Y * F + X], p = samples[i + 2];
+      if (p && w) tp++; else if (p) fn++; else if (w) fp++;
+    }
+    return tp ? 2 * tp / (2 * tp + fp + fn) : 0;
+  }
+  // global coarse search, then local refinement
+  build(6);
+  let best = { s: s0, tx: tx0, ty: ty0, v: score(s0, tx0, ty0) };
+  for (let s = 0.8; s <= 2.2; s += 0.04)
+    for (let tx = -200; tx <= 700; tx += 12)
+      for (let ty = -200; ty <= 700; ty += 12) { const v = score(s, tx, ty); if (v > best.v) best = { s, tx, ty, v }; }
+  log(`global: s=${best.s.toFixed(3)} t=(${best.tx}, ${best.ty}) F1=${(best.v * 100).toFixed(2)}%`);
+  for (const [ds, dt, step] of [[0.01, 3, 3], [0.003, 1, 2], [0.001, 0.3, 1], [0.0003, 0.1, 1]]) {
+    build(step); const c = { ...best }; best.v = score(c.s, c.tx, c.ty);
+    for (let s = c.s - ds * 5; s <= c.s + ds * 5; s += ds)
+      for (let tx = c.tx - dt * 5; tx <= c.tx + dt * 5; tx += dt)
+        for (let ty = c.ty - dt * 5; ty <= c.ty + dt * 5; ty += dt) {
+          const v = score(s, tx, ty); if (v > best.v) best = { s, tx, ty, v };
+        }
+    log(`refine ±${ds}: s=${best.s.toFixed(4)} t=(${best.tx.toFixed(2)}, ${best.ty.toFixed(2)}) F1=${(best.v * 100).toFixed(2)}%`);
+  }
+
+  // ---- 5. convert to world metres. frame px -> metres: X_m = px*32 - 16384, Y_m = 16384 - py*32
+  // poster full-res px p -> quarter px p/4 -> frame = s*p/4 + t
+  const W = poster.naturalWidth, H = poster.naturalHeight;
+  const toWorld = (x, y) => ({ x: (best.s * x / 4 + best.tx) * 32 - 16384, y: 16384 - (best.s * y / 4 + best.ty) * 32 });
+  const tl = toWorld(0, 0), br = toWorld(W, H);
+  const world = { minX: Math.round(tl.x), maxX: Math.round(br.x), minY: Math.round(br.y), maxY: Math.round(tl.y) };
+  window.CALIBRATION = { world, agreement: best.v };
+  log('\nposter.world = ' + JSON.stringify(world));
+
+  // ---- 6. visual check: tiles with poster outline blended
+  const cv = document.getElementById('cv'); cv.width = F; cv.height = F;
+  const cx = cv.getContext('2d'); cx.drawImage(wc, 0, 0);
+  cx.globalAlpha = 0.5;
+  cx.drawImage(poster, best.tx, best.ty, best.s * PW, best.s * PH);
+})();
+</script>
+</body>
+</html>
