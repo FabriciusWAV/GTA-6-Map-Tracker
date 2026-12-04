@@ -64,6 +64,23 @@ Note: "undgå vand" i 4.1 er ikke lavet – der findes ingen land/vand-data for 
 | 4.4 | Opdeling af `js/app.js` og `js/views.js` (≈ 485 linjer hver) i mindre moduler før de vokser mere | M |
 | 4.5 | Simple tests af `Store.merge`, ruteplanen og 100%-vægtningen (node, ingen framework) | M |
 
+## Fase 5 – Mere QoL på kortet (forslag)
+
+Allerede rettet: helt færdige klynger var en grøn klat uden tal – nu er de nedtonede som fundne markører, med tal og et lille ✓.
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 5.1 | **Klynge-tooltip**: hold musen over en klynge → "2 flamingoer, 1 hoop · 2 mangler" | Ved hvad der gemmer sig uden at zoome ind | S |
+| 5.2 | Klynger med kun én type viser typens ikon i stedet for en neutral skive | Kortet kan læses på afstand | S |
+| 5.3 | **Billede ved hover**: musen over en markør viser navn + lille screenshot | Slip for at klikke hver markør op | S |
+| 5.4 | **"Tæt på mig"**: højreklik → "Jeg er her" → liste over de nærmeste ting du mangler (alle typer, sorteret efter afstand) | Hurtigste svar på "hvad tager jeg nu?" | M |
+| 5.5 | **Pil i skærmkanten** mod næste rutestop / nuværende opgave når den er uden for billedet | Mister aldrig retningen | M |
+| 5.6 | **Fortryd-knap i beskeden** efter hvert "fundet" (i stedet for kun Ctrl+Z) | Fejlklik rettes med ét tryk, også på telefon | S |
+| 5.7 | Dagens fund fremhæves på kortet (svag glorie på de sidste 10–20) | Se hvor du allerede har været i dag | S |
+| 5.8 | **Gemte filtre** (fx "Kun samleobjekter", "Trofæ-jagt") som ét-kliks knapper | Skifter fokus uden at klikke 10 typer til/fra | M |
+| 5.9 | Dagligt mål på dashboardet (fx 25 fund/dag) med ring og streak | Motivation og tempo mod 100% | S |
+| 5.10 | Kopiér "hvad mangler"-listen som tekst (til Discord/noter) | Del eller planlæg uden for appen | S |
+
 ---
 
 ### Foreslået rækkefølge

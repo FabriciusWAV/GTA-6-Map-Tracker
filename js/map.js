@@ -128,7 +128,8 @@ App.Map = (function () {
     return L.divIcon({
       className: 'mk-wrap',
       html: '<div class="cl' + (found === n ? ' all' : '') + '" style="width:' + size + 'px;height:' + size + 'px"><b>' + n + '</b>' +
-            (found && found < n ? '<i style="--p:' + Math.round(found / n * 100) + '"></i>' : '') + '</div>',
+            (found && found < n ? '<i style="--p:' + Math.round(found / n * 100) + '"></i>' : '') +
+            (found === n ? '<em class="cl-ok">' + App.Icons.svg('check') + '</em>' : '') + '</div>',
       iconSize: [size, size]
     });
   }
