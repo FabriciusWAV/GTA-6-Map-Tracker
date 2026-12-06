@@ -109,6 +109,10 @@ The top bar shows five pages (Map, Dashboard, 100% Checklist, Platinum, What's m
 
 **What a stunt takes:** the marker panel of a Stunt Jump lists its challenge as requirements – vehicle, speed, distance, trick, where to land, wanted level, partner, radio station, chained jumps – and a Base Jump its par time (`js/challenge.js`, read from the IGN description).
 
+**Gang operations:** each gang's emblem from the icon sheet, with show/hide chips per gang in the map index. The marker panel lists the key valuables (security level, safes by name, weapons, vehicles, watches). Each safe shows its code when a guide lists one; click the code to copy it. Codes are in `data/safe-codes.js`, taken from Dexerto and games.gg, and a code from only one of them is marked *1 guide*. `scripts/import-ign.mjs` links IGN's safe markers to the nearest operation.
+
+**Marking with "Hide found" on:** the open marker stays on the map, greyed with its check, until you close it or move to another marker.
+
 **Kinds of stunts:** under *Stunts* in the map index, small toggles show or hide Stunt Jumps, Under the Bridge, Knife Flights and Base Jumps one by one (Alt+click: only that kind). Routes, **J** and the Stream Deck *next* skip hidden kinds. Other types can get the same toggles with a `kinds` entry in `data/config.js`.
 
 **Backup dot:** the dot in the top right is green when the last backup was saved, amber while saving and red when the server is not reachable (click it for the backup options).

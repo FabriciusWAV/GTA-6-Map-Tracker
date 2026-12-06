@@ -75,6 +75,9 @@ App.Data = (function () {
         }).filter(Boolean),
         wiki: typeof raw.wiki === 'string' && /^https:\/\/www\.ign\.com\//.test(raw.wiki) ? raw.wiki : '',
         blip: typeof raw.blip === 'string' ? raw.blip : '',
+        /* gang operations: IGN's named safes inside ({ id, name: 'Office Safe' }) – codes in data/safe-codes.js */
+        safes: (Array.isArray(raw.safes) ? raw.safes : []).filter(function (s) { return s && s.id; })
+          .map(function (s) { return { id: String(s.id), name: String(s.name || 'Safe') }; }),
         origin: origin
       }
     };

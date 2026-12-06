@@ -60,7 +60,12 @@ window.GTA_CONFIG = {
     {
       id: 'robberies', name: 'Robberies', blip: 'moneybag', color: '#4c9a5b',
       subs: [
-        { id: 'illegal-operations', sheet: [4, 12], name: 'Illegal Operations', blip: 'balaclava', color: '#d8b23a', fg: '#1d1b16', documented: true, total: 39 },
+        { id: 'illegal-operations', sheet: [4, 12], name: 'Illegal Operations', blip: 'balaclava',
+          /* each gang's own emblem from the icon sheet (IGN type = gang); Criminals keep the balaclava */
+          kinds: { 'Kingfishers': { sheet: [5, 1] }, 'Kolt & Associates': { sheet: [5, 2] }, 'M7': { sheet: [5, 3] }, 'La Polilla Negra': { sheet: [5, 4] },
+                   'PTT Youngin$': { sheet: [5, 5] }, 'San4San': { sheet: [5, 6] }, 'Final Chapter': { sheet: [4, 13] }, 'The Guardia Brothers': { sheet: [4, 14] },
+                   'Criminals': { sheet: [4, 12] } },
+          color: '#d8b23a', fg: '#1d1b16', documented: true, total: 39 },
         { id: 'bank-jobs', sheet: [1, 10],          name: 'Banks',              blip: 'bank',      color: '#4c9a5b', documented: true, total: 22 },
         { id: 'payday-loans', sheet: [9, 4],       name: 'Payday Loans',       blip: 'payday',    color: '#4c9a5b', documented: true, total: 7 },
         { id: 'smash-n-grabs', sheet: [5, 12],      name: "Smash 'n' Grabs",    blip: 'gem',       color: '#4c9a5b', documented: false, total: 34 },

@@ -246,3 +246,32 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(3px); }
 .pn-req .rq-v { color: var(--text); font-weight: 600; }
 .pn-req .rq-src { margin: 9px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
 .pn-near button > .blip { flex: none; }   /* the icon is a span too: don't let it stretch */
+
+/* marker panel: a gang operation's key valuables and safe codes */
+.pn-val h3 { display: flex; align-items: center; justify-content: space-between; }
+.pn-val li { grid-template-columns: 18px 1fr auto; }
+.pn-val li svg { color: var(--muted); }
+.pn-val li.vl-safe svg { color: var(--accent); }
+.vl-sec { font-weight: 500; font-size: 11.5px; color: var(--muted); }
+.vl-sec-high { color: #e08a6c; }
+.vl-r { display: flex; align-items: center; gap: 6px; }
+.vl-code { border: 0; cursor: pointer; padding: 3px 9px; border-radius: 8px; background: rgba(255, 255, 255, .09); color: var(--text);
+  font: 600 13.5px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .08em; }
+.vl-code:hover { background: rgba(255, 255, 255, .15); }
+.vl-one, .vl-none { color: var(--muted); font-size: 11px; }
+.vl-clue { grid-column: 2 / -1; margin: -3px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+
+/* rings keep their circle when a card is narrow; the chart's side numbers may shrink */
+.ring { flex: none; }
+.pg-side .stat { min-width: 0; }
+
+/* phones: all five pages fit in the top bar – short labels, no brand, and the two numbers move to the Dashboard (Play keeps them) */
+@media (max-width: 560px) {
+  .top .brand { display: none; }
+  .tabs { flex: 1; min-width: 0; gap: 0; }
+  .tabs a { padding: 0 7px; }
+  .stat-row > .stat { flex: 1 1 100%; justify-content: flex-start; }
+  .tabs a[data-short] { font-size: 0; }
+  .tabs a[data-short]::after { content: attr(data-short); font-size: 12.5px; }
+  body:not([data-view="play"]) .top .overall { display: none; }
+}

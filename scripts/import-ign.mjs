@@ -131,6 +131,20 @@ for (const m of ign.markers) {
   }
   out.push(o);
 }
+/* IGN's Safe markers ("Office Safe - Kingpin Bowling") -> the gang operation they sit in (nearest one),
+   kept as safes[] in order of the map so the panel can name each safe (codes: data/safe-codes.js) */
+{
+  const ops = out.filter((o) => o.subcategory === 'illegal-operations');
+  for (const m of ign.markers) {
+    if (ign.types[m[1]].name !== 'Safe') continue;
+    const [x, y] = apply(A, merc(m[2], m[3]));
+    let best = null, bd = 400;
+    for (const o of ops) { const d = Math.hypot(o.world.x - x, o.world.y - y); if (d < bd) { bd = d; best = o; } }
+    if (!best) { skipped.Safe = (skipped.Safe || 0) + 1; continue; }
+    (best.safes || (best.safes = [])).push({ id: 'ign-' + m[0], name: String(m[4]).split(' - ')[0].trim() || 'Safe' });
+  }
+  for (const o of ops) if (o.safes) o.safes.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
 const counts = {}; out.forEach((o) => { counts[o.subcategory] = (counts[o.subcategory] || 0) + 1; });
 console.log('imported', out.length, counts);
 console.log('with screenshots:', out.filter((o) => o.images && o.images.length).length, '· with descriptions:', out.filter((o) => o.description).length);

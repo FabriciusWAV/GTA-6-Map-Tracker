@@ -111,10 +111,56 @@ Fase 1–6 har tilføjet mange knapper, chips og bokse. Denne fase fjerner og sa
 | 7.6 | **Data & map tools** bliver et samlet "Indstillinger"-ark med grupper (Backup · Profiler · Telefon · Notifikationer · Markører) | Lang knapliste → overskuelige sektioner | M |
 | 7.7 | Kortere tekster overalt (beskeder, tooltips, knapper) | Simpelt sprog virker hurtigere | S |
 
+## Gennemgang 6. dec 2026
+
+Alle sider (Map, Dashboard, 100% Checklist, Platinum, What's missing, Play, OBS-overlay) er åbnet på pc og telefon (375 px). Ingen JavaScript-fejl, ingen "undefined"/NaN i teksten, alle 45 tests grønne, og den nye nøgleværdi-/pengeskabskode-boks i markørpanelet virker.
+
+**Rettet samme dag:**
+- Telefon: topbjælken viste kun "Map" og "Das…" – resten af siderne lå gemt i en skjult vandret rulning. Nu får alle fem sider plads (korte navne: Stats · 100% · Missing; logo og de to tal skjules – de står på Dashboard, og Play beholder dem).
+- Telefon: Dashboard-grafen og de tre tal under den gik ud over skærmkanten.
+- 100%-ringen på Dashboard blev klemt til en oval, når kortet var smalt.
+- Dashboard-kortene på telefon fylder nu hele bredden og står venstrestillet.
+
+**Fundet, ikke rettet (data):** antal på kortet passer ikke med spillets antal for 7 typer – se 8.2.
+
 ---
 
-### Foreslået rækkefølge
-1. Fase 0 (især 0.1 og 0.2) – ca. en time.
-2. Fase 1 i én omgang – det er de mest mærkbare forbedringer for mindst arbejde.
-3. Fase 3.1–3.3 hvis du spiller med telefonen ved siden af; ellers Fase 2.
-4. Fase 4 efter behov.
+# Vejen til 1.0
+
+1.0 = alt, hvad der findes, virker pålideligt på pc og telefon, data er rigtige, og man kan stole på backuppen. **Ingen nye store funktioner** – kun det, der gør den færdig.
+
+## Fase 8 – Stabil kerne (RC-klar)
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 8.1 | **Commit det åbne arbejde** (nøgleværdier, pengeskabskoder, "markøren bliver stående efter fundet", mobilrettelserne) | Lige nu ligger 11 ændrede/nye filer uden historik | S |
+| 8.2 | **Ret tal-afvigelser** mellem kort og spil: Illegal Operations 40/39, Races 40/39, Smash 'n' Grabs 35/34, Flamingoer 137/125, WAiNK 108/100 (dubletter?) – og mangler: Banks 14/22, Meditation 11/18 | Giver forvirrende tal som 36/40 i panelet mod 36/39 i sidebaren | M |
+| 8.3 | **Data-test**: unikke id'er, gyldig type, koordinater inden for kortet, antal pr. type ≤ spillets antal (eller bevidst undtaget) | 8.2 sker ikke igen ved næste IGN-import | S |
+| 8.4 | **Telefon-gennemgang** af resten: Checklist, Platinum, Settings-arket, Ctrl+K-paletten og markørpanelet på 360 px | Dashboard og topbjælke var i stykker – de andre er ikke afprøvet grundigt | M |
+| 8.5 | **Tydelige fejlbeskeder**: server nede, import af CSV fejler, browserlager fuldt (billeder i IndexedDB) | I dag sker det stille | S |
+| 8.6 | Slet `.env.txt` (fra Fase 0.1) | Kan indeholde PSN-tokenet | S |
+
+## Fase 9 – Komplet indhold
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 9.1 | Udfyld manglende markører (Banks, Meditation Spots m.fl. fra 8.2) | 100% kan ikke nås fra kortet alene | M |
+| 9.2 | 335 af 1.745 markører har intet billede – udfyld de vigtigste (dem der tæller til 100%) | Billedet er ofte den hurtigste måde at finde stedet | M |
+| 9.3 | 12 markører er "Unverified" – bekræft eller fjern | Usikre data hører ikke til i 1.0 | S |
+| 9.4 | Pengeskabe uden kode (4 operationer har ingen safe-markør) – tjek guides igen | Gør nøgleværdi-boksen komplet | S |
+
+## Fase 10 – Udgivelse 1.0
+
+| # | Ændring | Hvorfor | Str. |
+|---|---|---|---|
+| 10.1 | **Versionsnummer** `1.0.0` i `package.json` og diskret i Settings ("VI Map Tracker 1.0") | Ved hvilken version backups og fejl kommer fra | S |
+| 10.2 | `CHANGELOG.md` (kort, fra git-historikken) + git-tag `v1.0.0` | Et fast punkt at rulle tilbage til | S |
+| 10.3 | **Frisk-installation-test**: ny browserprofil → gendan fra backup → billeder kommer tilbage; Start-exe; LAN + QR på telefon; Stream Deck | Det er dér, fejl gemmer sig | M |
+| 10.4 | Backup-rundtur: eksportér → slet alt → importér → alt er der (også profiler og noter) | Backup er kun noget værd, hvis gendannelse virker | S |
+| 10.5 | README: kort "Kom i gang" øverst, resten som opslag længere nede | README er vokset til 30 KB | S |
+
+### Rækkefølge mod 1.0
+1. **8.1** nu (5 min).
+2. **8.2 + 8.3** sammen – det er de eneste egentlige fejl i dag.
+3. **8.4–8.6**, derefter Fase 9 i takt med at data bliver tilgængelige.
+4. **Fase 10** når 8 og 9 er færdige → tag `v1.0.0`.

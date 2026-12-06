@@ -54,6 +54,27 @@
     }).join('') + '</ul>' + (ch.kind === 'challenge' ? '<p class="rq-src" title="As written in the IGN guide">“' + U.esc(ch.line) + '”</p>' : '') + '</section>';
   }
 
+  /* gang operations: security level + key valuables, each safe named with its code when a guide lists one */
+  var VI = {
+    safe: '<rect x="3.5" y="4" width="17" height="15" rx="2"/><circle cx="12" cy="11.5" r="3.5"/><path d="M12 8v1.2M12 13.8V15M8.5 11.5h1.2M14.3 11.5h1.2M6.5 19v1.5M17.5 19v1.5"/>',
+    weapon: '<path d="M3 8.5h16.5v3.5H13l-1 3H9l-1.5 5h-3l1.7-5H3z"/><path d="M19.5 8.5V7"/>',
+    vehicle: RQ.vehicle,
+    watch: '<circle cx="12" cy="12" r="5.5"/><path d="M9 6.8 9.6 3h4.8l.6 3.8M9 17.2l.6 3.8h4.8l.6-3.8M12 9.8V12l1.5 1"/>',
+    other: '<path d="M12 3.5 20 8v8l-8 4.5L4 16V8z"/>'
+  };
+  function valuablesList(vl) {
+    if (!vl.rows.length) return '';
+    return '<section class="pn-req pn-val" aria-label="Key valuables"><h3>Key valuables' + (vl.security ? '<span class="vl-sec vl-sec-' + U.esc(vl.security.toLowerCase()) + '">' + U.esc(vl.security) + ' security</span>' : '') + '</h3><ul>' +
+      vl.rows.map(function (r) {
+        var right = r.k !== 'safe' ? '' : r.code
+          ? '<button class="vl-code" data-copy-code="' + U.esc(r.code) + '" title="Safe code' + (r.by < 2 ? ' – from one guide only' : ' – two guides agree') + ' · click to copy">' + U.esc(r.code) + '</button>' + (r.by < 2 ? '<small class="vl-one">1 guide</small>' : '')
+          : '<small class="vl-none" title="No guide lists a code for this safe – blow it open (e.g. a sticky bomb)">No code</small>';
+        return '<li class="vl-' + r.k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (VI[r.k] || VI.other) + '</svg>' +
+          '<span class="rq-v">' + U.esc(r.name) + '</span><span class="vl-r">' + right + '</span>' +
+          (r.clue ? '<p class="vl-clue">Clue: ' + U.esc(r.clue) + '</p>' : '') + '</li>';
+      }).join('') + '</ul></section>';
+  }
+
   var PI = {
     doneNext: ln('<path d="m4 12 4 4 7-8"/><path d="M15 16h5m-2-2 2 2-2 2"/>'),
     next: ln('<circle cx="12" cy="12" r="8.5"/><path d="M10 8.5 13.5 12 10 15.5"/>'),
@@ -99,6 +120,7 @@
   }
   function needed(i) { return !S.isFound(i.id) && !metSubs().has(i.subcategory); }
   function passStatus(i) {
+    if (i.id === selected) return true;     // the open marker stays (greyed, with its check) after you mark it; it hides once you move on
     if (F.status === 'need') return needed(i);
     return F.status === 'all' || (F.status === 'done') === S.isFound(i.id);
   }
@@ -166,7 +188,7 @@
     });
     return '<li class="mi-kinds">' + Object.keys(s.kinds).filter(function (k) { return n[k]; }).map(function (k) {
       var off = hid.indexOf(k) >= 0;
-      return '<button class="mi-kind' + (off ? ' off' : '') + '" data-act="kind" data-kind="' + U.esc(k) + '" data-sub="' + s.id + '" aria-pressed="' + !off + '" title="' + (off ? 'Show ' : 'Hide ') + U.esc(k) + 's · Alt+click: only these">' +
+      return '<button class="mi-kind' + (off ? ' off' : '') + '" data-act="kind" data-kind="' + U.esc(k) + '" data-sub="' + s.id + '" aria-pressed="' + !off + '" title="' + (off ? 'Show ' : 'Hide ') + U.esc(/[s$]$/.test(k) ? k : k + 's') + ' · Alt+click: only these">' +
         I.tile(I.look(s, n[k].item), 'xs') + '<span>' + U.esc(k) + '</span><small>' + n[k].found + '/' + n[k].all + '</small></button>';
     }).join('') + '</li>';
   }
@@ -302,6 +324,8 @@
     var srcUrl = it.source && /^https?:\/\//i.test(it.source.url) ? it.source.url : '';
     var tracked = D.tracked(it.subcategory), sp = D.subProgress(sub.id), req = reqForSub(sub.id), vb = D.verb(sub.id);
     var ch = App.Challenge ? App.Challenge.split(it.description) : { text: it.description || '', line: '' };
+    var vl = App.Valuables && it.subcategory === 'illegal-operations' ? App.Valuables.list(it) : { rows: [] };
+    if (vl.rows.length) ch.text = vl.text;
     p.hidden = false;
     p.innerHTML =
       '<div class="pn-head">' +
@@ -327,7 +351,7 @@
           '</div>' +
           '<div class="pn-prog"><span>' + U.esc(sub.name) + '</span><b>' + sp.found + ' / ' + (sp.total || sp.mapped) + '</b>' + (req ? '<small>' + req.target + ' needed for 100%</small>' : '') +
           '<div class="bar"><i style="width:' + U.pct(sp.found, sp.total || sp.mapped) + '%"></i></div></div>' +
-          reqList(ch) + alsoNear(it) : reqList(ch)) +
+          reqList(ch) + valuablesList(vl) + alsoNear(it) : reqList(ch) + valuablesList(vl)) +
         (it.approx ? '<p class="approx-note">' + (it.near ? U.esc(it.description) : 'Area only – use the hint below.') + ' Drag the marker in Quick map mode (Q) to pin the exact spot.</p>' : '') +
         (it.location ? '<h3>Location</h3><p>' + U.esc(it.location) + '</p>' : '') +
         (ch.text && !it.approx ? '<h3>Description</h3><p>' + U.esc(ch.text) + '</p>' : '') +
@@ -338,6 +362,7 @@
         (it.origin === 'user' ? '<div class="panel-actions"><button id="pEdit">Edit</button><button id="pDelete" class="danger">Delete</button></div>' : '') +
       '</div>';
     $('#pClose').onclick = function () { select(null); };
+    p.querySelectorAll('[data-copy-code]').forEach(function (b) { b.onclick = function () { U.copy(b.dataset.copyCode, 'Copied safe code'); }; });
     p.querySelectorAll('[data-near-go]').forEach(function (b) { b.onclick = function () { reveal(b.dataset.nearGo); }; });
     if ($('#pFound')) $('#pFound').onclick = function () { S.toggle(it.id); };
     if ($('#pFoundNext')) $('#pFoundNext').onclick = function () { foundAndNext(); };
@@ -357,8 +382,10 @@
   }
 
   function select(id, fly) {
+    var prev = selected;
     selected = id;
     renderPanel();
+    if (prev && prev !== id && F.status !== 'all') renderMap();   // let a marker kept only because it was open hide now
     if (view === 'map' && history.replaceState) history.replaceState(null, '', id ? '#map/' + encodeURIComponent(id) : '#map');
     var wide = window.innerWidth >= 820;
     M.setPadding({ right: id && wide ? $('#panel').offsetWidth + 12 : 0, bottom: id && !wide ? $('#panel').offsetHeight + 8 : 0 });
