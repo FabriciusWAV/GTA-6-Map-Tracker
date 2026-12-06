@@ -133,9 +133,9 @@ Alle sider (Map, Dashboard, 100% Checklist, Platinum, What's missing, Play, OBS-
 
 | # | Ændring | Hvorfor | Str. |
 |---|---|---|---|
-| 8.1 | **Commit det åbne arbejde** (nøgleværdier, pengeskabskoder, "markøren bliver stående efter fundet", mobilrettelserne) | Lige nu ligger 11 ændrede/nye filer uden historik | S |
-| 8.2 | **Ret tal-afvigelser** mellem kort og spil: Illegal Operations 40/39, Races 40/39, Smash 'n' Grabs 35/34, Flamingoer 137/125, WAiNK 108/100 (dubletter?) – og mangler: Banks 14/22, Meditation 11/18 | Giver forvirrende tal som 36/40 i panelet mod 36/39 i sidebaren | M |
-| 8.3 | **Data-test**: unikke id'er, gyldig type, koordinater inden for kortet, antal pr. type ≤ spillets antal (eller bevidst undtaget) | 8.2 sker ikke igen ved næste IGN-import | S |
+| 8.1 | ✅ **Commit det åbne arbejde** (nøgleværdier, pengeskabskoder, "markøren bliver stående efter fundet", mobilrettelserne) | Lige nu ligger 11 ændrede/nye filer uden historik | S |
+| 8.2 | ◐ **Ret tal-afvigelser** mellem kort og spil. *Rettet:* Races (40) og Smash 'n' Grabs (35) – config.js var uenig med 100%-listen; Unique Playlists talte hver del som en hel playliste (2 dele = "2/2 færdig"), tæller nu hele playlister. *Åbent:* Illegal Operations 40/39 og WAiNK 108/100 (hvilke er ekstra?), Magazines 34 eller 39, 12 egne flamingo-markører #126–137 oven i IGN's 125, "Learn to Meditate Together" står to steder men er én | Forkerte tal ødelægger tilliden til 100% | M |
+| 8.3 | ✅ **Data-test** (`tests/data.test.mjs`): unikke id'er, kendt type, position, antal pr. type ≤ spillets antal, 100%-listen og kortet enige, sæt går op. De åbne sager fra 8.2 står som navngivne undtagelser med begrundelse | 8.2 sker ikke igen ved næste IGN-import | S |
 | 8.4 | **Telefon-gennemgang** af resten: Checklist, Platinum, Settings-arket, Ctrl+K-paletten og markørpanelet på 360 px | Dashboard og topbjælke var i stykker – de andre er ikke afprøvet grundigt | M |
 | 8.5 | **Tydelige fejlbeskeder**: server nede, import af CSV fejler, browserlager fuldt (billeder i IndexedDB) | I dag sker det stille | S |
 | 8.6 | Slet `.env.txt` (fra Fase 0.1) | Kan indeholde PSN-tokenet | S |

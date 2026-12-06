@@ -115,6 +115,7 @@ for (const m of ign.markers) {
   const o = { id: 'ign-' + m[0], name: m[4], subcategory: sub, world: { x: Math.round(x), y: Math.round(y) },
     verification: 'community', source: SRC, ign: { type: tn } };
   if (sub === 'collectible-cards') { o.location = tn; o.set = tn; }                       // card set
+  else if (sub === 'unique-playlists') o.set = m[4].replace(/\s+\d+$/, '');              // "The Vault Radio 2" -> playlist "The Vault Radio"
   else if (sub === 'illegal-operations') o.location = tn;                                // gang
   else if (sub === 'races') o.location = tn;                                             // venue
   else if (sub === 'stunts' || sub === 'waink-locations' || sub === 'smash-n-grabs' || sub === 'stick-ups') o.location = tn;

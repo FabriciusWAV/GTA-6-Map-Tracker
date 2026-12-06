@@ -68,7 +68,7 @@ window.GTA_CONFIG = {
           color: '#d8b23a', fg: '#1d1b16', documented: true, total: 39 },
         { id: 'bank-jobs', sheet: [1, 10],          name: 'Banks',              blip: 'bank',      color: '#4c9a5b', documented: true, total: 22 },
         { id: 'payday-loans', sheet: [9, 4],       name: 'Payday Loans',       blip: 'payday',    color: '#4c9a5b', documented: true, total: 7 },
-        { id: 'smash-n-grabs', sheet: [5, 12],      name: "Smash 'n' Grabs",    blip: 'gem',       color: '#4c9a5b', documented: false, total: 34 },
+        { id: 'smash-n-grabs', sheet: [5, 12],      name: "Smash 'n' Grabs",    blip: 'gem',       color: '#4c9a5b', documented: false, total: 35 },
         { id: 'vaults', sheet: [2, 2],             name: 'Vaults',             blip: 'vault',     color: '#3b7d4a', documented: false, total: 8 },
         { id: 'stick-ups', sheet: [3, 11],          name: 'Stick Ups',          blip: 'moneybag',  color: '#4c9a5b', documented: false, total: null },
         { id: 'fences',             name: 'Fences & Contacts',             blip: 'lockup',    color: '#a7cc9e', fg: '#1b231b', documented: true, total: 10}
@@ -77,7 +77,7 @@ window.GTA_CONFIG = {
     {
       id: 'activities', name: 'Activities', blip: 'gym', color: '#3d74ad',
       subs: [
-        { id: 'races', sheet: [1, 1],            name: 'Unique Races',              blip: 'racetrack',  color: '#3d74ad', documented: false, total: 39},
+        { id: 'races', sheet: [1, 1],            name: 'Unique Races',              blip: 'racetrack',  color: '#3d74ad', documented: false, total: 40 },
         { id: 'race-challenges', sheet: [8, 13], name: 'Race Challenges', blip: 'racetrack', color: '#3d74ad', documented: false, total: 13 },
         { id: 'drone-trials',     name: 'Top Fun Drone Trials', blip: 'drone',    color: '#3d74ad', documented: false, total: 42 },
         { id: 'shooting-ranges',  name: 'Shooting Ranges',    blip: 'target',     color: '#3d74ad', documented: true, total: 15},

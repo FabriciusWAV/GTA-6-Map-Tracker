@@ -113,7 +113,7 @@ App.ViewKit = (function () {
                 (r.note ? '<small>' + U.esc(r.note) + '</small>' : '') +
                 (r.list ? '<small class="req-map">From the checklist: ' + p.found + ' of ' + p.mapped + ' ticked · <a href="#checklist" data-jump="' + (r.list === 'story' ? 'missions' : r.list === 'optional' ? 'optional-missions' : 'cl-' + r.list) + '">tick them off below ›</a></small>' : '') +
                 (p.psn != null ? '<small class="req-psn">From PlayStation: ' + fmt(r, p.psn) + (p.psn >= r.target ? ' ✓' : '') + ' – updates automatically</small>' : '') +
-                (sub && r.unit !== 'percent' ? '<small class="req-map">From the map: ' + p.found + ' found of ' + p.mapped + ' mapped' +
+                (sub && r.unit !== 'percent' ? '<small class="req-map">From the map: ' + p.found + (r.setsOf ? ' of ' + p.mapped + ' complete' : ' found of ' + p.mapped + ' mapped') +
                   ' · <button class="link" data-frame="' + sub.id + '">Show on map ›</button></small>' : '') +
               '</div>' +
               '<div class="req-ctl">' +
