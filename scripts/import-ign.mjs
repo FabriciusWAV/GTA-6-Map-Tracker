@@ -106,6 +106,9 @@ CARD_SETS.forEach((t) => { MAP[t] = 'collectible-cards'; });
 GANGS.forEach((t) => { MAP[t] = 'illegal-operations'; });
 RACES.forEach((t) => { MAP[t] = 'races'; });
 
+/* on the map, but not part of the game's 100% (guides: gamerant, powerpyx, finalboss – checked 2026-12-06) */
+const EXTRA = { 'Illegal Goods Store': ['illegal-operations', 'Ultimate Edition bonus – not needed for 100%'] };
+
 const SRC = { label: 'IGN GTA 6 interactive map', url: 'https://www.ign.com/maps/gta-6/leonida' };
 const out = [], skipped = {};
 for (const m of ign.markers) {
@@ -115,10 +118,12 @@ for (const m of ign.markers) {
   const o = { id: 'ign-' + m[0], name: m[4], subcategory: sub, world: { x: Math.round(x), y: Math.round(y) },
     verification: 'community', source: SRC, ign: { type: tn } };
   if (sub === 'collectible-cards') { o.location = tn; o.set = tn; }                       // card set
+  else if (sub === 'magazines') o.set = m[4].replace(/\s+\d+$/, '');                  // "Endowed 2" -> title "Endowed" (copies of one title)
   else if (sub === 'unique-playlists') o.set = m[4].replace(/\s+\d+$/, '');              // "The Vault Radio 2" -> playlist "The Vault Radio"
   else if (sub === 'illegal-operations') o.location = tn;                                // gang
   else if (sub === 'races') o.location = tn;                                             // venue
   else if (sub === 'stunts' || sub === 'waink-locations' || sub === 'smash-n-grabs' || sub === 'stick-ups') o.location = tn;
+  if (EXTRA[m[4]] && EXTRA[m[4]][0] === sub) o.extra = EXTRA[m[4]][1];
   if (m[5]) o.wiki = 'https://www.ign.com/wikis/gta-6/' + encodeURIComponent(m[5]);
   const md = media[m[0]];
   if (md) {

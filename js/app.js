@@ -352,6 +352,7 @@
           '<div class="pn-prog"><span>' + U.esc(sub.name) + '</span><b>' + sp.found + ' / ' + (sp.total || sp.mapped) + '</b>' + (req ? '<small>' + req.target + ' needed for 100%</small>' : '') +
           '<div class="bar"><i style="width:' + U.pct(sp.found, sp.total || sp.mapped) + '%"></i></div></div>' +
           reqList(ch) + valuablesList(vl) + alsoNear(it) : reqList(ch) + valuablesList(vl)) +
+        (it.extra ? '<p class="approx-note">' + U.esc(it.extra) + '.</p>' : '') +
         (it.approx ? '<p class="approx-note">' + (it.near ? U.esc(it.description) : 'Area only – use the hint below.') + ' Drag the marker in Quick map mode (Q) to pin the exact spot.</p>' : '') +
         (it.location ? '<h3>Location</h3><p>' + U.esc(it.location) + '</p>' : '') +
         (ch.text && !it.approx ? '<h3>Description</h3><p>' + U.esc(ch.text) + '</p>' : '') +

@@ -75,6 +75,8 @@ App.Data = (function () {
         }).filter(Boolean),
         wiki: typeof raw.wiki === 'string' && /^https:\/\/www\.ign\.com\//.test(raw.wiki) ? raw.wiki : '',
         blip: typeof raw.blip === 'string' ? raw.blip : '',
+        /* on the map but not part of 100% (e.g. an Ultimate Edition bonus): left out of every count */
+        extra: typeof raw.extra === 'string' ? raw.extra : '',
         /* gang operations: IGN's named safes inside ({ id, name: 'Office Safe' }) – codes in data/safe-codes.js */
         safes: (Array.isArray(raw.safes) ? raw.safes : []).filter(function (s) { return s && s.id; })
           .map(function (s) { return { id: String(s.id), name: String(s.name || 'Safe') }; }),
@@ -192,7 +194,7 @@ App.Data = (function () {
 
     subProgress: function (subId) {
       var s = subById[subId];
-      var list = items.filter(function (i) { return i.subcategory === subId; });
+      var list = items.filter(function (i) { return i.subcategory === subId && !i.extra; });
       var p = progressOf(list, null);
       if (s.total != null) p.total = Math.max(s.total, p.mapped);
       return p;
@@ -222,14 +224,16 @@ App.Data = (function () {
     /* progress of one requirement: max(found markers in its subcategory, manual counter) */
     reqProgress: function (req) {
       var mapped = 0, found = 0;
-      if (req.sub) {
-        var list = items.filter(function (i) { return i.subcategory === req.sub; });
+      if (req.sub) {                    // req.also: more types that count for it (bank jobs = banks + vaults)
+        var subsOf = [req.sub].concat(req.also || []);
+        var list = items.filter(function (i) { return subsOf.indexOf(i.subcategory) >= 0 && !i.extra; });
         mapped = list.length; found = list.filter(function (i) { return S.isFound(i.id); }).length;
       }
       if (req.setsOf) {                 // count complete sets (every item of the set found)
         var sets = {};
-        items.forEach(function (i) { if (i.subcategory === req.setsOf && i.set) { var g = sets[i.set] = sets[i.set] || [0, 0]; g[0]++; if (S.isFound(i.id)) g[1]++; } });
-        found = Object.keys(sets).filter(function (k) { return sets[k][1] === sets[k][0]; }).length; mapped = Object.keys(sets).length;
+        items.forEach(function (i) { if (i.subcategory === req.setsOf && i.set && !i.extra) { var g = sets[i.set] = sets[i.set] || [0, 0]; g[0]++; if (S.isFound(i.id)) g[1]++; } });
+        /* setAny: copies of one title – a set counts once any of them is found */
+        found = Object.keys(sets).filter(function (k) { return req.setAny ? sets[k][1] > 0 : sets[k][1] === sets[k][0]; }).length; mapped = Object.keys(sets).length;
       }
       if (req.list) {                          // mission list or other checklist
         var CL = window.GTA_CHECKLISTS && window.GTA_CHECKLISTS.lists[req.list];

@@ -1,5 +1,6 @@
 /* Data health: the shipped marker data must agree with itself and with the game's totals,
-   so a new IGN import can't quietly add duplicates or drop a type. */
+   so a new IGN import can't quietly add duplicates or drop a type.
+   Game totals checked against community guides on 2026-12-06 (see PHASE-PLAN.md, 8.2). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, DATA } from './harness.mjs';
@@ -8,13 +9,16 @@ const ctx = load(DATA);
 const subs = ctx.GTA_CONFIG.categories.flatMap((c) => c.subs.map((s) => ({ ...s, category: c.id })));
 const subById = new Map(subs.map((s) => [s.id, s]));
 const markers = [...ctx.GTA_MARKERS];         // data/community-markers.js adds the IGN markers (or the older community set) to it
+const counted = markers.filter((m) => !m.extra);   // extra = on the map, not part of 100%
 const reqs = ctx.GTA_COMPLETION.groups.flatMap((g) => g.items);
+/* types counted by title, where several markers are copies of one thing (magazines) */
+const anySets = new Set(reqs.filter((r) => r.setsOf && r.setAny).map((r) => r.setsOf));
 
 /* Types with more markers on the map than the game has, and why. Remove an entry once it is sorted out. */
-const MORE_THAN_GAME = {
-  'illegal-operations': 'IGN maps 40, guides say 39 – which one is extra is not known yet',
-  'waink-locations': 'IGN maps 108 (incl. 15 NoFlusher tags); the game counts 100'
-};
+const MORE_THAN_GAME = {};
+
+/* requirements that count something else than the markers of their type */
+const OTHER_UNIT = { 'c-kenton': '7 Kenton sets in the game, 8 shipwrecks on the map' };
 
 test('every marker has a unique id, a known type and a position', () => {
   const seen = new Set();
@@ -30,7 +34,10 @@ test('every marker has a unique id, a known type and a position', () => {
 
 test('no type has more markers than the game has (unless listed with a reason)', () => {
   const n = {};
-  for (const m of markers) n[m.subcategory] = (n[m.subcategory] || 0) + 1;
+  for (const s of subs) {
+    const list = counted.filter((m) => m.subcategory === s.id);
+    n[s.id] = anySets.has(s.id) ? new Set(list.map((m) => m.set)).size : list.length;
+  }
   const bad = [];
   for (const s of subs) {
     if (s.total == null || !n[s.id]) continue;
@@ -40,34 +47,36 @@ test('no type has more markers than the game has (unless listed with a reason)',
   assert.deepEqual(bad, []);
 });
 
-/* requirements that count something else than the markers of their type */
-const OTHER_UNIT = {
-  'c-kenton': '7 Kenton sets in the game, 8 shipwrecks on the map',
-  'c-magazines': 'completion.js says 34 (27 reading items + 7 book swaps), IGN maps 39 – two books are mapped twice; to check'
-};
-
 test('the 100% checklist and the map agree on how many of each type exist', () => {
   const bad = [];
   for (const r of reqs) {
     if (!r.sub) continue;
-    const s = subById.get(r.sub);
-    if (!s) { bad.push(r.id + ': unknown type ' + r.sub); continue; }
+    const ss = [r.sub, ...(r.also || [])].map((id) => subById.get(id));
+    if (ss.some((s) => !s)) { bad.push(r.id + ': unknown type in ' + [r.sub, ...(r.also || [])]); continue; }
     if (r.setsOf || OTHER_UNIT[r.id]) continue;          // counts sets (checked below) or another unit
-    if (r.total != null && s.total != null && r.total !== s.total) bad.push(r.id + ': ' + r.total + ' in completion.js, ' + s.total + ' in config.js');
-    if (s.total != null && r.target > s.total) bad.push(r.id + ': needs ' + r.target + ' of ' + s.total);
+    if (ss.some((s) => s.total == null)) continue;
+    const total = ss.reduce((a, s) => a + s.total, 0);
+    if (r.total != null && r.total !== total) bad.push(r.id + ': ' + r.total + ' in completion.js, ' + total + ' in config.js');
+    if (r.target > total) bad.push(r.id + ': needs ' + r.target + ' of ' + total);
   }
   assert.deepEqual(bad, []);
 });
 
 test('set requirements: every marker of the type is in a set, and the sets add up', () => {
   for (const r of reqs.filter((x) => x.setsOf)) {
-    const list = markers.filter((m) => m.subcategory === r.setsOf);
+    const list = counted.filter((m) => m.subcategory === r.setsOf);
     assert.ok(list.length, r.id + ': no markers');
     assert.deepEqual([...list.filter((m) => !m.set).map((m) => m.id)], [], r.id + ': markers without a set');
     const sets = new Set(list.map((m) => m.set));
+    if (r.setAny) { assert.ok(sets.size <= r.total, r.id + ': ' + sets.size + ' titles on the map, ' + r.total + ' in the game'); continue; }
     if (r.total != null) assert.equal(sets.size, r.total, r.id + ': sets on the map');
     assert.ok(r.target <= sets.size, r.id + ': needs ' + r.target + ' of ' + sets.size + ' sets');
   }
+});
+
+test('markers outside 100% say why, and are only the known ones', () => {
+  const extra = markers.filter((m) => m.extra);
+  assert.deepEqual(extra.map((m) => m.name + ': ' + m.extra), ['Illegal Goods Store: Ultimate Edition bonus – not needed for 100%']);
 });
 
 test('retired markers are only old own markers, never shipped data', () => {
