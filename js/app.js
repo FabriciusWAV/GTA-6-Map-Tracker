@@ -68,6 +68,7 @@
       vl.rows.map(function (r) {
         var right = r.k !== 'safe' ? '' : r.code
           ? '<button class="vl-code" data-copy-code="' + U.esc(r.code) + '" title="Safe code' + (r.by < 2 ? ' – from one guide only' : ' – two guides agree') + ' · click to copy">' + U.esc(r.code) + '</button>' + (r.by < 2 ? '<small class="vl-one">1 guide</small>' : '')
+          : r.open === 'break' ? '<small class="vl-none" title="Guides agree this safe has no code – use Break Open">Break open</small>'
           : '<small class="vl-none" title="No guide lists a code for this safe – blow it open (e.g. a sticky bomb)">No code</small>';
         return '<li class="vl-' + r.k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (VI[r.k] || VI.other) + '</svg>' +
           '<span class="rq-v">' + U.esc(r.name) + '</span><span class="vl-r">' + right + '</span>' +

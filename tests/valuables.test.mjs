@@ -22,7 +22,9 @@ test('safes get their IGN name and code; the rest is sorted by kind', () => {
   assert.deepEqual(r.rows.map((x) => x.k + ': ' + x.name + (x.code ? ' ' + x.code : '')),
     ['safe: Office Safe 0300', 'weapon: Gutterball Moreland 850 Shotgun', "watch: Crowex Octane 'Orca' Watch"]);
   const b = J(V.list(op('Brooks Boatworks'))).rows.filter((x) => x.k === 'safe');
-  assert.deepEqual(b.map((x) => x.name + ':' + (x.code || '-')), ['Office Safe:-', 'Warehouse Safe:6823']);
+  assert.deepEqual(b.map((x) => x.name + ':' + (x.code || '-')), ['Office Safe:6823', 'Warehouse Safe:6823']);
+  const v = J(V.list(op('Vespucci Mansion'))).rows.filter((x) => x.k === 'safe');
+  assert.ok(v.length && v.every((x) => !x.code && x.open === 'break'), 'Vespucci armory safes: break open');
   assert.equal(J(V.list(op('Saber Shipping Yard'))).rows[0].code, '8046');
 });
 

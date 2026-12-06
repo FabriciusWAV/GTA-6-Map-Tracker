@@ -36,6 +36,7 @@ App.Valuables = (function () {
     function safeRow(s) {
       var c = s && codes[s.id], r = { k: 'safe', name: s ? s.name : 'Safe' };
       if (c && c.code) { r.code = String(c.code); r.by = String(c.by || '').length; if (c.clue) r.clue = c.clue; }
+      else if (c && c.open) r.open = c.open;            // 'break': guides agree there is no code
       return r;
     }
     sp.lines.forEach(function (l) {

@@ -146,8 +146,8 @@ Alle sider (Map, Dashboard, 100% Checklist, Platinum, What's missing, Play, OBS-
 |---|---|---|---|
 | 9.1 | ✅ Manglende markører (`data/guide-markers.js`, fra gta6guides.cc): de 8 magasin-titler og 7 book swaps. 5 titler + Capri-swappen ligger i en navngivet butik/bar og har dens position fra IGN; 4 står "≈ Near …" et navngivet sted, 5 kun på område – trækkes på plads i Quick mode, når du finder dem. Alle 34 er nu på kortet, og panelet tæller titler (0/34) i stedet for kopier | Kan i dag kun tælles med tælleren | M |
 | 9.2 | 335 af 1.745 markører har intet billede – udfyld de vigtigste (dem der tæller til 100%) | Billedet er ofte den hurtigste måde at finde stedet | M |
-| 9.3 | 12 markører er "Unverified" – bekræft eller fjern | Usikre data hører ikke til i 1.0 | S |
-| 9.4 | Pengeskabe uden kode (4 operationer har ingen safe-markør) – tjek guides igen | Gør nøgleværdi-boksen komplet | S |
+| 9.3 | ✅ De 12 "Unverified" var de 12 flamingo-markører, som allerede er trukket tilbage (8.1). Ingen usikre markører tilbage | Usikre data hører ikke til i 1.0 | S |
+| 9.4 | ◐ Tjekket mod gta6heists.com og VGC: Carter Mining Boathouse fik kode (8440, evt. 1686), Brooks Office Safe 6823 (kun VGC), Vespucci-armory-safes står nu som "Break open". 18 safes har stadig ingen kode i nogen guide, og 4 operationer har ingen safe i IGN-data – tjek igen når guides opdateres | Gør nøgleværdi-boksen komplet | S |
 
 ## Fase 10 – Udgivelse 1.0
 
