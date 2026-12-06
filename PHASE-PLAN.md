@@ -144,7 +144,7 @@ Alle sider (Map, Dashboard, 100% Checklist, Platinum, What's missing, Play, OBS-
 
 | # | Ændring | Hvorfor | Str. |
 |---|---|---|---|
-| 9.1 | Udfyld manglende markører: 8 magasin-titler (Ratface, Lights Camera Affirmative Action, Remote Strike, RX Men, Special Friends Force, Law and Litigation in Leonida, The Johnsons, The Cowboy's Prayer is to Die Young) og de 7 book swaps | Kan i dag kun tælles med tælleren | M |
+| 9.1 | ✅ Manglende markører (`data/guide-markers.js`, fra gta6guides.cc): de 8 magasin-titler og 7 book swaps. 5 titler + Capri-swappen ligger i en navngivet butik/bar og har dens position fra IGN; 4 står "≈ Near …" et navngivet sted, 5 kun på område – trækkes på plads i Quick mode, når du finder dem. Alle 34 er nu på kortet, og panelet tæller titler (0/34) i stedet for kopier | Kan i dag kun tælles med tælleren | M |
 | 9.2 | 335 af 1.745 markører har intet billede – udfyld de vigtigste (dem der tæller til 100%) | Billedet er ofte den hurtigste måde at finde stedet | M |
 | 9.3 | 12 markører er "Unverified" – bekræft eller fjern | Usikre data hører ikke til i 1.0 | S |
 | 9.4 | Pengeskabe uden kode (4 operationer har ingen safe-markør) – tjek guides igen | Gør nøgleværdi-boksen komplet | S |

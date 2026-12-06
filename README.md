@@ -328,6 +328,7 @@ Runs the tests in `tests/` with Node's built-in test runner (no packages to inst
 | `data/config.js` | Map layers and categories (following the in-game 100% structure) |
 | `data/completion.js` | The 35 requirements for 100%, with targets and weights. Re-checked on 3 Dec 2026: GTABites, ConquestCapped, NerdSnack, TimeSaver and games.gg agree on every target; weights from GTABites |
 | `data/trophies.js` | All 55 trophies (Leonipedia and KeenGamer), linked to progress |
+| `data/guide-markers.js` | Hand-kept places IGN has not mapped: the 8 missing magazine titles and the 7 book swaps (gta6guides.cc). In a named shop at that shop's position, otherwise marked *≈ Near …* or *Area only* with the exact spot in the hint |
 | `data/community-markers.js` | 125 flamingos, banks, payday loans, Smash 'n' Grabs, vaults and Kenton wrecks: **approximate (area-level)** positions with hints and sources |
 | `data/areas.js` | Area anchors on the poster (used for the approximate markers) |
 | `data/gtadb-landmarks.json` | 5,134 GTADB landmarks with exact coordinates (CC BY 4.0), shown under *Landmarks (GTADB)*. Off by default and searchable |

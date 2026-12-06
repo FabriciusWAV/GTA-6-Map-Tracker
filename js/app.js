@@ -324,6 +324,7 @@
     var cat = D.cat(it.category), sub = D.sub(it.subcategory), f = S.isFound(it.id), img = U.safeUrl(it.image, true);
     var srcUrl = it.source && /^https?:\/\//i.test(it.source.url) ? it.source.url : '';
     var tracked = D.tracked(it.subcategory), sp = D.subProgress(sub.id), req = reqForSub(sub.id), vb = D.verb(sub.id);
+    if (req && req.setsOf === sub.id && req.setAny) { var rpv = D.reqProgress(req); sp = { found: rpv.found, mapped: rpv.mapped, total: rpv.mapped }; }   // magazines: titles, not copies
     var ch = App.Challenge ? App.Challenge.split(it.description) : { text: it.description || '', line: '' };
     var vl = App.Valuables && it.subcategory === 'illegal-operations' ? App.Valuables.list(it) : { rows: [] };
     if (vl.rows.length) ch.text = vl.text;

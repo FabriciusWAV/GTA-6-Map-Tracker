@@ -68,7 +68,7 @@ test('set requirements: every marker of the type is in a set, and the sets add u
     assert.ok(list.length, r.id + ': no markers');
     assert.deepEqual([...list.filter((m) => !m.set).map((m) => m.id)], [], r.id + ': markers without a set');
     const sets = new Set(list.map((m) => m.set));
-    if (r.setAny) { assert.ok(sets.size <= r.total, r.id + ': ' + sets.size + ' titles on the map, ' + r.total + ' in the game'); continue; }
+    if (r.setAny) { assert.equal(sets.size, r.total, r.id + ': titles on the map vs in the game'); continue; }
     if (r.total != null) assert.equal(sets.size, r.total, r.id + ': sets on the map');
     assert.ok(r.target <= sets.size, r.id + ': needs ' + r.target + ' of ' + sets.size + ' sets');
   }

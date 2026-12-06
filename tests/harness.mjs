@@ -8,7 +8,7 @@ import vm from 'node:vm';
 export const ROOT = path.resolve(import.meta.dirname, '..');
 
 export const DATA = ['data/config.js', 'data/areas.js', 'data/markers.js', 'data/ign-markers.js', 'data/ign-migration.js',
-  'data/flamingo-snaps.js', 'data/community-markers.js', 'data/missions.js', 'data/checklists.js', 'data/completion.js', 'data/trophies.js'];
+  'data/flamingo-snaps.js', 'data/community-markers.js', 'data/guide-markers.js', 'data/missions.js', 'data/checklists.js', 'data/completion.js', 'data/trophies.js'];
 
 export function load(files, opts = {}) {
   const store = new Map(Object.entries(opts.localStorage || {}));

@@ -50,7 +50,7 @@ window.GTA_COMPLETION = {
           note: '108 to scan: 31 landmarks, 35 curiosities, 23 sculptures, 4 Peewees billboards, 15 No Flusher tags – any 100.' },
         { id: 'c-underwater', name: 'Underwater Discoveries', target: 33, total: 33, weight: 1, sub: 'underwater-discoveries' },
         { id: 'c-magazines', name: 'Magazines, Books and Comics', target: 30, total: 34, weight: 1, sub: 'magazines', setsOf: 'magazines', setAny: true,
-          note: '27 titles + 7 book swaps. Each title counts once, whichever copy you read; the map has 19 of the titles (8 more and the swaps: use the counter).' },
+          note: '27 titles + 7 book swaps, all on the map. Each title counts once, whichever copy you read.' },
         { id: 'c-meditation', name: 'Meditation Spots', target: 15, total: 18, weight: 1, sub: 'meditation-spots',
           note: '10 spots, each once per character = 18 (the tutorial spot is in one of two places). Only counts after the final “zen” animation.' },
         { id: 'c-flamingos', name: 'Cocaine Flamingos Destroyed', target: 100, total: 125, weight: 1, sub: 'cocaine-flamingos',
