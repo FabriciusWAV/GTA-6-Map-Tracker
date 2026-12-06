@@ -16,7 +16,8 @@ export function load(files, opts = {}) {
   const ctx = {
     console, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, Date, Math, JSON,
     TextEncoder, URL, Promise, Set, Map, Array, Object, Number, String, Boolean, RegExp, Error, isFinite, parseFloat, parseInt,
-    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k),
+                    key: (i) => [...store.keys()][i] ?? null, get length() { return store.size; } },
     sessionStorage: { getItem: () => null, setItem() {} },
     location: { protocol: 'file:', hash: '', origin: 'file://', pathname: '/index.html' },
     navigator: {},

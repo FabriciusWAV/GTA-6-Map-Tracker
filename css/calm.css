@@ -176,6 +176,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(3px); }
 .st-card > label.switch { justify-content: space-between; flex-direction: row-reverse; }
 .st-card .prof-row { margin: 0; padding: 10px 14px; }
 .st-body > #dataErrors:empty { display: none; }
+.st-ver { margin: 18px 0 0; text-align: center; font: 500 11.5px var(--font); color: var(--muted); opacity: .7; }
 
 /* ---------- pages ---------- */
 .stat, .card, .req, .cl-sub, .trophy, .cmp-head, .recent li, .ms-row, .act-box, .pg-wrap, .wins li {

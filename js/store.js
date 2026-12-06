@@ -109,7 +109,7 @@ App.Store = (function () {
       save(); emit({ type: 'counter', id: id, value: n });
     },
 
-    exportJSON: function () { return JSON.stringify(state, null, 2); },
+    exportJSON: function () { return JSON.stringify(Object.assign({ app: window.GTA_APP_VERSION }, state), null, 2); },
     importJSON: function (text) {
       var o = JSON.parse(text);
       if (!o || typeof o.found !== 'object') throw new Error('Not a progress backup file');

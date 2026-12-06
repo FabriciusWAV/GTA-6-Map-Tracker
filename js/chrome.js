@@ -39,6 +39,7 @@ App.Settings = (function () {
   group('markers', 'Markers', ['#addMode', '#importBtn', '#exportBtn', '#sheetToggle']);
   group('poster', 'Poster image', ['#mapImgBtn', '#mapImgReset']);
   var errs = $('#dataErrors'); if (errs) body.appendChild(errs);
+  if (window.GTA_APP_VERSION) { var ver = document.createElement('p'); ver.className = 'st-ver'; ver.textContent = 'VI Map Tracker ' + window.GTA_APP_VERSION; body.appendChild(ver); }
   var pb = $('#phoneBtn'); if (pb) pb.textContent = 'Open on your phone…';
   var oldTools = $('#tools'); if (oldTools) oldTools.remove();
 

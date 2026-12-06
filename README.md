@@ -2,6 +2,21 @@
 
 An interactive GTA VI completion map: a detailed tile map of Leonida, clickable markers, a weighted 100% checklist, and a 55-trophy Platinum tracker. The map, dashboard, checklist and Platinum tracker all share one progress database.
 
+Version **1.0.0** – see [CHANGELOG.md](CHANGELOG.md).
+
+## Getting started
+
+1. Install [Node.js](https://nodejs.org) once.
+2. Double-click **`Start VI Map Tracker.exe`**. The map opens in your browser.
+3. Click a marker and press **Found** (or **F9** while the exe runs). Everything is saved by itself, also to `data/backups/`.
+4. **What's missing** lists what is left for 100% and the Platinum; **N** on the map shows only what still counts.
+5. **Ctrl K** finds anything: a place, a type, a setting.
+6. On your phone: *Settings ▸ Open on your phone…* and scan the QR code.
+
+Before you clear the browser or move to another PC: *Settings ▸ Backup ▸ Download backup file*. It holds everything except pictures, which the server backup keeps.
+
+Everything below is reference.
+
 ## Run
 
 Double-click **`Start VI Map Tracker.exe`** in this folder. It starts the server and opens http://localhost:5173 in your browser. Close its window to stop the server. If the server is already running, it just opens the map. It needs Node.js installed.
@@ -86,6 +101,8 @@ The page must be served over http(s), not opened as `file://`. The service worke
 When the site is served by `scripts/serve.mjs`, every change is backed up to `data/backups/latest.json` 1.5 seconds later. The server also keeps one snapshot per day, and the last 30 are kept.
 
 The backup includes your progress, your own markers, your personal marker notes, your screenshot notes, and your Quick mode and filter settings. Uploaded screenshot files are copied to `data/backups/images/` and come back automatically in a new browser.
+
+**Backup file.** *Settings ▸ Backup ▸ Download backup file* saves everything this browser knows: progress of every profile, your markers, notes, views, overlays and settings (not the PlayStation cache, and not the pictures). *Restore from file…* puts it all back and reloads; it also reads the older progress-only files. Each file records the app version it was made with.
 
 If the map opens with empty progress (for example after clearing browser data, or in a new browser), it restores the latest backup automatically. Under *Settings ▸ Backup ▸ Restore a daily server backup…* you can pick an older daily snapshot to restore.
 
@@ -319,7 +336,7 @@ The cursor readout in the bottom-right corner shows X/Y in metres. Markers you p
 npm test
 ```
 
-Runs the tests in `tests/` with Node's built-in test runner (no packages to install): backup merging, the route planner, the 100% weighting, profiles and the QR encoder.
+Runs the tests in `tests/` with Node's built-in test runner (no packages to install): backup merging and the backup file, the route planner, the 100% weighting, profiles, the QR encoder, data health (counts against the game's totals), safe codes, error messages and the version number.
 
 ## Data
 

@@ -3,6 +3,7 @@ window.App = window.App || {};
 App.util = (function () {
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   var toastTimer = null, lsWarned = 0;
+  var BACKUP_SKIP = /^gta6tracker\.(psn|layer|view)\.v1$/;
 
   return {
     esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); },
@@ -55,6 +56,24 @@ App.util = (function () {
       a.href = URL.createObjectURL(blob); a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    },
+
+    /* backup file: every tracker key in this browser – all profiles, notes, your markers, views, overlays …
+       Caches (PSN, map layer and position) are left out; pictures live in the server backup, not in the file. */
+    backupDump: function (st) {
+      var o = { kind: 'vi-map-backup', app: window.GTA_APP_VERSION, savedAt: Date.now(), data: {} };
+      for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && k.indexOf('gta6tracker.') === 0 && !BACKUP_SKIP.test(k)) o.data[k] = st.getItem(k); }
+      return o;
+    },
+    isFullBackup: function (o) { return !!(o && o.kind === 'vi-map-backup' && o.data && typeof o.data === 'object'); },
+    /* replaces this browser's tracker keys with the file's; returns how many were written.
+       Writes first and removes the leftovers after, so a full storage never leaves you with less than before. */
+    backupLoad: function (st, o) {
+      var keep = {}, old = [], n = 0;
+      Object.keys(o.data).forEach(function (k) { if (k.indexOf('gta6tracker.') === 0 && typeof o.data[k] === 'string') { st.setItem(k, o.data[k]); keep[k] = 1; n++; } });
+      for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && k.indexOf('gta6tracker.') === 0 && !BACKUP_SKIP.test(k) && !keep[k]) old.push(k); }
+      old.forEach(function (k) { st.removeItem(k); });
+      return n;
     },
 
     readFile: function (file, asDataUrl) {

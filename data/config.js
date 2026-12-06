@@ -1,3 +1,6 @@
+/* App version – keep in step with package.json (tests/version.test.mjs checks). Shown in Settings, written into backups. */
+window.GTA_APP_VERSION = '1.0.0';
+
 /* ==========================================================================
    MAP + TAXONOMY CONFIG
    --------------------------------------------------------------------------

@@ -23,7 +23,7 @@
 
   function raw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function collect() {
-    var o = { version: 1, savedAt: Date.now() };
+    var o = { version: 1, app: window.GTA_APP_VERSION, savedAt: Date.now() };
     Object.keys(KEYS).forEach(function (k) { var v = raw(KEYS[k]); if (v) { try { o[k] = JSON.parse(v); } catch (e) {} } });
     if (!o.progress) o.progress = { version: 1, found: {}, trophies: {}, counters: {} };
     return o;

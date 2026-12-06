@@ -119,7 +119,7 @@
     }
     return metCache;
   }
-  function needed(i) { return !S.isFound(i.id) && !metSubs().has(i.subcategory); }
+  function needed(i) { return !i.extra && !S.isFound(i.id) && !metSubs().has(i.subcategory); }   // extra = not part of 100%
   function passStatus(i) {
     if (i.id === selected) return true;     // the open marker stays (greyed, with its check) after you mark it; it hides once you move on
     if (F.status === 'need') return needed(i);
@@ -569,12 +569,25 @@
   };
   $('#layerSwitch').addEventListener('click', function (e) { var b = e.target.closest('button[data-layer]'); if (b) M.setBase(b.dataset.layer); });
   $('#mapImgReset').onclick = function () { M.resetImage().then(function () { U.toast('Map layer reset'); }); };
-  $('#progressExport').onclick = function () { U.download('gta6-progress-backup.json', S.exportJSON()); };
+  $('#progressExport').onclick = function () {
+    U.download('vi-map-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(U.backupDump(localStorage)));
+  };
   $('#progressImport').onclick = function () { $('#fileProgress').click(); };
   $('#fileProgress').onchange = function (e) {
     var file = e.target.files[0]; e.target.value = ''; if (!file) return;
-    if (!confirm('Restoring replaces your current progress with the backup. Continue?')) return;
-    U.readFile(file).then(function (t) { S.importJSON(t); U.toast('Progress restored'); })
+    U.readFile(file).then(function (t) {
+      var o = JSON.parse(t);
+      if (U.isFullBackup(o)) {
+        if (!confirm('Restore everything from this backup (' + new Date(o.savedAt).toLocaleDateString() + ')? It replaces the progress, profiles, notes and markers in this browser.')) return;
+        U.backupLoad(localStorage, o);
+        try { sessionStorage.setItem('gta6tracker.restored', '1'); } catch (e) {}
+        U.toast('Backup restored'); setTimeout(function () { location.reload(); }, 700);
+        return;
+      }
+      /* older files: progress only */
+      if (!confirm('Restoring replaces your current progress with the backup. Continue?')) return;
+      S.importJSON(t); U.toast('Progress restored');
+    })
       .catch(function (err) { alert('Restore failed: ' + U.fileError(err)); });
   };
   $('#sheetToggle').checked = App.Icons.usingSheet();

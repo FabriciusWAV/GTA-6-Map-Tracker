@@ -149,15 +149,15 @@ Alle sider (Map, Dashboard, 100% Checklist, Platinum, What's missing, Play, OBS-
 | 9.3 | ✅ De 12 "Unverified" var de 12 flamingo-markører, som allerede er trukket tilbage (8.1). Ingen usikre markører tilbage | Usikre data hører ikke til i 1.0 | S |
 | 9.4 | ◐ Tjekket mod gta6heists.com og VGC: Carter Mining Boathouse fik kode (8440, evt. 1686), Brooks Office Safe 6823 (kun VGC), Vespucci-armory-safes står nu som "Break open". 20 af 40 safes har stadig ingen kode i nogen guide, og 4 operationer har ingen safe i IGN-data – tjek igen når guides opdateres | Gør nøgleværdi-boksen komplet | S |
 
-## Fase 10 – Udgivelse 1.0
+## Fase 10 – Udgivelse 1.0 ✅ (tag `v1.0.0`)
 
 | # | Ændring | Hvorfor | Str. |
 |---|---|---|---|
-| 10.1 | **Versionsnummer** `1.0.0` i `package.json` og diskret i Settings ("VI Map Tracker 1.0") | Ved hvilken version backups og fejl kommer fra | S |
-| 10.2 | `CHANGELOG.md` (kort, fra git-historikken) + git-tag `v1.0.0` | Et fast punkt at rulle tilbage til | S |
-| 10.3 | **Frisk-installation-test**: ny browserprofil → gendan fra backup → billeder kommer tilbage; Start-exe; LAN + QR på telefon; Stream Deck | Det er dér, fejl gemmer sig | M |
-| 10.4 | Backup-rundtur: eksportér → slet alt → importér → alt er der (også profiler og noter) | Backup er kun noget værd, hvis gendannelse virker | S |
-| 10.5 | README: kort "Kom i gang" øverst, resten som opslag længere nede | README er vokset til 30 KB | S |
+| 10.1 | ✅ `1.0.0` i `package.json` og `data/config.js` (en test holder dem ens), diskret nederst i Settings, og skrevet ind i server-backups og backup-filer | Ved hvilken version backups og fejl kommer fra | S |
+| 10.2 | ✅ `CHANGELOG.md` + git-tag `v1.0.0` | Et fast punkt at rulle tilbage til | S |
+| 10.3 | ◐ Frisk browser (127.0.0.1 = tomt lager): progress, egne markører og tællere gendannes automatisk fra server-backup; billeder kommer tilbage (testet med et testbillede, der er fjernet igen). Fundet og rettet: "Needed" talte Illegal Goods Store med. **Tilbage til dig:** Start-exe, LAN + QR på telefonen og Stream Deck – kræver din PC/telefon | Det er dér, fejl gemmer sig | M |
+| 10.4 | ✅ Backup-filen var kun progress – nu er den en fuld backup (alle profiler, noter, egne markører, visninger). Testet: eksportér → slet alt → importér → alt er der. Gamle filer kan stadig læses | Backup er kun noget værd, hvis gendannelse virker | S |
+| 10.5 | ✅ README: "Getting started" øverst (6 trin + backup-fil), resten som opslag | README er vokset til 30 KB | S |
 
 ### Rækkefølge mod 1.0
 1. **8.1** nu (5 min).
