@@ -290,6 +290,7 @@
 
   /* panel collapse */
   function setPanel(open) {
+    $('#sidebar').classList.add('sb-ready');      // css/calm.css keeps it hidden on phones until here, so it doesn't flash open
     $('#sidebar').classList.toggle('closed', !open);
     $('#sbOpen').hidden = open;
     M.setPadding({ left: open ? $('#sidebar').offsetWidth + 12 : 0 });
@@ -388,6 +389,7 @@
     renderPanel();
     if (prev && prev !== id && F.status !== 'all') renderMap();   // let a marker kept only because it was open hide now
     if (view === 'map' && history.replaceState) history.replaceState(null, '', id ? '#map/' + encodeURIComponent(id) : '#map');
+    if (id) closeSidebarMobile();                 // phones: the marker panel and the filters never stack
     var wide = window.innerWidth >= 820;
     M.setPadding({ right: id && wide ? $('#panel').offsetWidth + 12 : 0, bottom: id && !wide ? $('#panel').offsetHeight + 8 : 0 });
     M.select(id, fly);

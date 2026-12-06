@@ -270,8 +270,26 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(3px); }
   .top .brand { display: none; }
   .tabs { flex: 1; min-width: 0; gap: 0; }
   .tabs a { padding: 0 7px; }
-  .stat-row > .stat { flex: 1 1 100%; justify-content: flex-start; }
+  .stat-row > .stat.big { flex: 1 1 100%; justify-content: flex-start; }
+  .stat-row > .stat:not(.big) { flex: 1 1 0; min-width: 0; padding: 12px; }    /* small numbers side by side */
+  /* checklist jump chips: one line that scrolls sideways instead of three lines stuck over the list */
+  .jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump a { flex: none; }
+  /* PlayStation card: the buttons go under the text instead of squeezing it */
+  .psn-head { flex-wrap: wrap; }
+  .psn-head .psn-t { flex: 1 1 200px; min-width: 0; }
   .tabs a[data-short] { font-size: 0; }
   .tabs a[data-short]::after { content: attr(data-short); font-size: 12.5px; }
   body:not([data-view="play"]) .top .overall { display: none; }
+}
+
+/* touch screens: no keyboard hints in the palette and the ⋯ menu */
+@media (hover: none) and (pointer: coarse) {
+  .pal-list kbd, .pal-foot, .more-pop kbd { display: none; }
+}
+
+/* phones: the filters sidebar starts hidden (js/app.js setPanel adds .sb-ready) */
+@media (max-width: 819.98px) {
+  .sidebar:not(.sb-ready) { transform: translateX(calc(-100% - 20px)); opacity: 0; pointer-events: none; transition: none; }
 }
