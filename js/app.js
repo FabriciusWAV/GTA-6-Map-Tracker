@@ -551,7 +551,7 @@
       var r = D.importUser(list);
       U.toast('Imported: ' + r.added + ' added, ' + r.updated + ' updated' + (r.errors.length ? ', ' + r.errors.length + ' rejected' : ''));
       if (r.errors.length) alert('Rejected entries:\n\n' + r.errors.slice(0, 20).join('\n') + (r.errors.length > 20 ? '\n…' : ''));
-    }).catch(function (err) { alert('Import failed: ' + err.message); });
+    }).catch(function (err) { alert('Import failed: ' + U.fileError(err)); });
   };
   $('#exportBtn').onclick = function () {
     var l = D.userMarkers();
@@ -573,7 +573,7 @@
     var file = e.target.files[0]; e.target.value = ''; if (!file) return;
     if (!confirm('Restoring replaces your current progress with the backup. Continue?')) return;
     U.readFile(file).then(function (t) { S.importJSON(t); U.toast('Progress restored'); })
-      .catch(function (err) { alert('Restore failed: ' + err.message); });
+      .catch(function (err) { alert('Restore failed: ' + U.fileError(err)); });
   };
   $('#sheetToggle').checked = App.Icons.usingSheet();
   $('#sheetToggle').onchange = function (e) { App.Icons.setSheet(e.target.checked); };

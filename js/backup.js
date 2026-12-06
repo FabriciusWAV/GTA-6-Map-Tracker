@@ -35,7 +35,12 @@
     Object.keys(KEYS).forEach(function (k) { if (b[k] != null) U.lsSet(KEYS[k], b[k]); });
   }
   /* status text in Data & map tools + the dot in the header: ok (green) · busy (amber) · off / down (red) */
+  var lastState = 'ok';
   function status(t, state) {
+    state = state || 'ok';
+    if (state === 'down' && lastState !== 'down') U.toast('Backup server not reachable – your progress is still saved in this browser', null, 6000);
+    else if (lastState === 'down' && state === 'ok') U.toast('Backup server is back – progress saved');
+    if (state !== 'busy') lastState = state;
     var el = $('#backupStatus'); if (el) el.textContent = t;
     var d = $('#bkDot'); if (d) { d.dataset.state = state || 'ok'; d.title = t + ' – click for backup options'; }
   }

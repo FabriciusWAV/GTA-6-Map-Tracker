@@ -2,7 +2,7 @@ window.App = window.App || {};
 
 App.util = (function () {
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  var toastTimer = null;
+  var toastTimer = null, lsWarned = 0;
 
   return {
     esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); },
@@ -22,7 +22,25 @@ App.util = (function () {
     },
     lsSet: function (k, v) {
       try { localStorage.setItem(k, JSON.stringify(v)); return true; }
-      catch (e) { App.util.toast('Could not save to browser storage'); return false; }
+      catch (e) {
+        var now = Date.now();                       // one message per 20 s, not one per click
+        if (now - lsWarned > 20000) { lsWarned = now; App.util.toast(App.util.storageError(e), null, 9000); }
+        return false;
+      }
+    },
+    /* browser storage full (localStorage or IndexedDB) → a message that says what happened and what to do */
+    isQuota: function (e) {
+      return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+    },
+    storageError: function (e) {
+      return App.util.isQuota(e)
+        ? 'Browser storage is full – this change was not saved. Download a backup (Settings ▸ Backup), then delete screenshots you no longer need.'
+        : 'The browser would not save this change (private window or storage turned off?).';
+    },
+    /* a readable reason for a file that could not be read */
+    fileError: function (e) {
+      if (e && e.name === 'SyntaxError') return 'This is not a valid JSON file.';
+      return (e && e.message) || String(e);
     },
 
     slug: function (s) {

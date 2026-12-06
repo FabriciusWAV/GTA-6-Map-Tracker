@@ -25,7 +25,7 @@ App.Images = (function () {
     return idb().then(function (db) {
       return new Promise(function (res, rej) {
         var tx = db.transaction('kv', mode), req = fn(tx.objectStore('kv'));
-        tx.oncomplete = function () { res(req && req.result); }; tx.onerror = function () { rej(tx.error); };
+        tx.oncomplete = function () { res(req && req.result); }; tx.onerror = tx.onabort = function () { rej(tx.error || new Error('Storage aborted')); };   // a full store aborts
       });
     });
   }
@@ -271,7 +271,7 @@ App.Gallery = (function () {
         if (!file && !rec.url) { $('#imgErr').textContent = 'Choose a file or enter a URL.'; return; }
         (file ? I.addFile(target.id, file, rec) : I.addUrl(target.id, rec))
           .then(function () { dlg.close(); U.toast('Screenshot added'); })
-          .catch(function (err) { $('#imgErr').textContent = err.message; });
+          .catch(function (err) { $('#imgErr').textContent = U.isQuota(err) ? U.storageError(err) : err.message; });
       });
     }
     dlg.querySelector('form').reset();
