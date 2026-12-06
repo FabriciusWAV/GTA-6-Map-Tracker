@@ -70,7 +70,10 @@ h2.sec, .sec, .cl-cat h2, .cmp-group h2 { font-size: 17px !important; font-weigh
   background: var(--glass); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--hair) !important; border-radius: var(--r-lg) !important; box-shadow: var(--shadow);
 }
-.sb-top { background: transparent; padding: 12px 12px 10px; }
+.sb-top { background: transparent; padding: 12px 12px 10px; transition: background .15s, box-shadow .15s; }
+/* scrolled: the list slides under a frosted bar instead of showing through the search field */
+.sidebar.sb-scrolled .sb-top { background: rgba(20, 22, 26, .94); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 1px 0 var(--hair); }
 .sidebar { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.12) transparent; }
 .sb-search input { background: rgba(255, 255, 255, .06); border: 0; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; }
 .sb-search input:focus { outline: none; box-shadow: 0 0 0 2px rgba(208, 87, 127, .45); }

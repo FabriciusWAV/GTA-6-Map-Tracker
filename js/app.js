@@ -619,6 +619,12 @@
     U.download('vi-map-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(U.backupDump(localStorage)));
   };
   $('#progressImport').onclick = function () { $('#fileProgress').click(); };
+  /* frosted search bar once the sidebar is scrolled (css/calm.css .sb-scrolled) */
+  (function () {
+    var sb = $('#sidebar'); if (!sb) return;
+    function upd() { sb.classList.toggle('sb-scrolled', sb.scrollTop > 4); }
+    sb.addEventListener('scroll', upd, { passive: true }); upd();
+  })();
   $('#fileProgress').onchange = function (e) {
     var file = e.target.files[0]; e.target.value = ''; if (!file) return;
     U.readFile(file).then(function (t) {
