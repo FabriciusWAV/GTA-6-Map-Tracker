@@ -69,3 +69,8 @@ test('set requirements: every marker of the type is in a set, and the sets add u
     assert.ok(r.target <= sets.size, r.id + ': needs ' + r.target + ' of ' + sets.size + ' sets');
   }
 });
+
+test('retired markers are only old own markers, never shipped data', () => {
+  const shipped = new Set(markers.map((m) => m.id));
+  assert.deepEqual(Object.keys(ctx.GTA_RETIRED_MARKERS || {}).filter((id) => shipped.has(id)), []);
+});

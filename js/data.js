@@ -91,9 +91,10 @@ App.Data = (function () {
   function userList() { var l = U.lsGet(LS_USER, []); return Array.isArray(l) ? l : []; }
 
   function rebuild() {
-    var map = new Map(), errors = [];
+    var map = new Map(), errors = [], retired = window.GTA_RETIRED_MARKERS || {};
     function add(list, origin) {
       (list || []).forEach(function (r) {
+        if (r && retired[r.id]) return;          // data/config.js: left out on purpose
         var n = normalize(r, origin);
         if (n.error) errors.push(n.error); else map.set(n.item.id, n.item);
       });

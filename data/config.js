@@ -136,3 +136,12 @@ window.GTA_CONFIG = {
     }
   ]
 };
+
+/* Markers the tracker leaves out everywhere (map, counts, routes, Stream Deck), also when a backup or
+   another browser still has them. Progress is kept, so deleting a line here brings a marker back. */
+window.GTA_RETIRED_MARKERS = {
+  /* own flamingo markers from before the IGN import – the 125 IGN flamingos cover them (6 Dec 2026) */
+  'cocaine-flamingos-126': 1, 'cocaine-flamingos-127': 1, 'cocaine-flamingos-128': 1, 'cocaine-flamingos-129': 1,
+  'cocaine-flamingos-130': 1, 'cocaine-flamingos-131': 1, 'cocaine-flamingos-132': 1, 'cocaine-flamingos-133': 1,
+  'cocaine-flamingos-134': 1, 'cocaine-flamingos-135': 1, 'cocaine-flamingos-136': 1, 'cocaine-flamingos-137': 1
+};
