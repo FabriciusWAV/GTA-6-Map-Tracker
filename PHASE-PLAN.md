@@ -129,7 +129,7 @@ Alle sider (Map, Dashboard, 100% Checklist, Platinum, What's missing, Play, OBS-
 
 1.0 = alt, hvad der findes, virker pålideligt på pc og telefon, data er rigtige, og man kan stole på backuppen. **Ingen nye store funktioner** – kun det, der gør den færdig.
 
-## Fase 8 – Stabil kerne (RC-klar)
+## Fase 8 – Stabil kerne (RC-klar) ✅ færdig 6. dec 2026
 
 | # | Ændring | Hvorfor | Str. |
 |---|---|---|---|
@@ -138,7 +138,7 @@ Alle sider (Map, Dashboard, 100% Checklist, Platinum, What's missing, Play, OBS-
 | 8.3 | ✅ **Data-test** (`tests/data.test.mjs`): unikke id'er, kendt type, position, antal pr. type ≤ spillets antal, 100%-listen og kortet enige, sæt går op. De åbne sager fra 8.2 står som navngivne undtagelser med begrundelse | 8.2 sker ikke igen ved næste IGN-import | S |
 | 8.4 | ✅ **Telefon-gennemgang** (360 px): Checklist-chips på én vandret linje i stedet for tre der dækkede listen · PlayStation-kortet klemte teksten (knapper nu under) · Platinums tre små tal side om side · filtre og markørpanel lå oven i hinanden – filtrene lukker nu, når en markør åbnes · sidebaren blinkede åben ved start · tastaturhints skjult i Ctrl+K og ⋯-menuen på touch. Settings og paletten var i orden | Halvdelen af brugen er på telefonen | M |
 | 8.5 | ✅ **Tydelige fejlbeskeder**: fuldt browserlager siger hvad der skete og hvad man gør (højst én besked pr. 20 s) · et fuldt billedlager fik "Tilføj screenshot" til at hænge for evigt – giver nu en besked · besked når backup-serveren forsvinder og når den er tilbage · "Ikke en gyldig JSON-fil" i stedet for browserens tekniske fejl ved import/gendannelse | I dag sker det stille | S |
-| 8.6 | Slet `.env.txt` (fra Fase 0.1) | Kan indeholde PSN-tokenet | S |
+| 8.6 | ✅ Slet `.env.txt` (fra Fase 0.1) | Kan indeholde PSN-tokenet | S |
 
 ## Fase 9 – Komplet indhold
 
