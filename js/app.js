@@ -175,7 +175,7 @@
             countHtml(s, p) +
             (p.mapped ? '<button class="mi-loc" data-act="locate" title="Show ' + U.esc(s.name) + ' on the map">' + I.svg('locate') + '</button>' : '<span class="mi-loc-sp"></span>') +
             '<span class="mi-eye' + (on ? '' : ' off') + '" aria-hidden="true">' + I.svg(on ? 'eye' : 'eyeoff') + '</span>' +
-          '</li>' + (on && s.kinds ? kindChips(s) : '');
+          '</li>' + (on && s.pickSets ? setChips(s) : on && s.kinds ? kindChips(s) : '');
         }).join('') + '</ul></section>';
     }).join('');
   }
@@ -194,14 +194,60 @@
     }).join('') + '</li>';
   }
 
+  /* types where only some sets count (Collectible Cards: 15 of 18): one chip per set, shortest route first,
+     and one button that keeps just enough of the shortest sets */
+  var setLen = {};          // set -> { key, len }: the route only changes when a card of the set is found
+  function setInfo(s) {
+    var g = {};
+    D.items().forEach(function (i) {
+      if (i.subcategory !== s.id || i.extra) return;
+      var k = I.kindOf(i), x = g[k] || (g[k] = { name: k, all: 0, left: [] });
+      x.all++; if (!S.isFound(i.id)) x.left.push(i);
+    });
+    return Object.keys(g).map(function (k) {
+      var x = g[k], key = x.left.map(function (i) { return i.id; }).join(',');
+      x.done = !x.left.length;
+      if (!setLen[k] || setLen[k].key !== key) setLen[k] = { key: key, len: App.Route.pathLen(x.left) };
+      x.len = setLen[k].len;
+      return x;
+    }).sort(function (a, b) { return (a.done - b.done) || (a.len - b.len) || (a.name < b.name ? -1 : 1); });
+  }
+  function setsNeeded(s) {
+    var n = null;
+    D.completion().groups.forEach(function (g) { g.items.forEach(function (r) { if (r.setsOf === s.id && r.target) n = r.target; }); });
+    return n;
+  }
+  function setChips(s) {
+    var hid = F.hidKinds[s.id] || [], sets = setInfo(s), need = setsNeeded(s);
+    var act = hid.length ? '<button class="mi-kind mi-pick" data-act="kind-all" data-sub="' + s.id + '">Show all sets</button>'
+      : need && need < sets.length ? '<button class="mi-kind mi-pick" data-act="kind-pick" data-sub="' + s.id + '" title="Keeps the sets you have finished and the shortest of the rest – ' + need + ' sets are enough for 100%">Keep the ' + need + ' shortest</button>' : '';
+    return '<li class="mi-kinds mi-sets">' + act + sets.map(function (x) {
+      var off = hid.indexOf(x.name) >= 0, km = App.Route.fmt(x.len);
+      return '<button class="mi-kind' + (off ? ' off' : '') + (x.done ? ' done' : '') + '" data-act="kind" data-kind="' + U.esc(x.name) + '" data-sub="' + s.id + '" aria-pressed="' + !off + '" title="' +
+        U.esc(x.name) + (x.done ? ' – complete' : ': ' + x.left.length + ' of ' + x.all + ' cards left, about ' + km + ' route through them') + ' · Alt+click: only this set">' +
+        '<span>' + U.esc(x.name) + '</span><small>' + (x.done ? '✓' : x.left.length + ' left · ' + km) + '</small></button>';
+    }).join('') + '</li>';
+  }
+  function kindKeys(s) { return s.pickSets ? setInfo(s).map(function (x) { return x.name; }) : Object.keys(s.kinds || {}); }
+
   var soloPrev = null;      // the types shown before Alt+click picked one
   function treeAct(t) {
     var cat = D.cat(t.closest('[data-cat]').dataset.cat), act = t.dataset.act, row = t.closest('[data-sub]');
     if (act === 'kind') {
       var ks = D.sub(t.dataset.sub), kk = t.dataset.kind, h = (F.hidKinds[ks.id] || []).slice();
-      if (t._solo) { var others = Object.keys(ks.kinds).filter(function (x) { return x !== kk; }); h = h.length === others.length && h.indexOf(kk) < 0 ? [] : others; }
+      if (t._solo) { var others = kindKeys(ks).filter(function (x) { return x !== kk; }); h = h.length === others.length && h.indexOf(kk) < 0 ? [] : others; }
       else if (h.indexOf(kk) >= 0) h.splice(h.indexOf(kk), 1); else h.push(kk);
       if (h.length) F.hidKinds[ks.id] = h; else delete F.hidKinds[ks.id];
+      saveF(); renderTree(); renderMap(); return;
+    }
+    if (act === 'kind-all' || act === 'kind-pick') {
+      var ps = D.sub(t.dataset.sub);
+      if (act === 'kind-all') delete F.hidKinds[ps.id];
+      else {
+        var all = setInfo(ps), keep = App.Route.pickShortest(all, setsNeeded(ps));
+        F.hidKinds[ps.id] = all.map(function (x) { return x.name; }).filter(function (n) { return keep.indexOf(n) < 0; });
+        U.toast('Showing the ' + keep.length + ' shortest sets', { label: 'Undo', fn: function () { delete F.hidKinds[ps.id]; saveF(); renderTree(); renderMap(); } });
+      }
       saveF(); renderTree(); renderMap(); return;
     }
     if (act === 'collapse') { F.collapsed[cat.id] = !F.collapsed[cat.id]; saveF(); renderTree(); return; }

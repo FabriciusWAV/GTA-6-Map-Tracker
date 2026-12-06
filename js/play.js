@@ -36,7 +36,7 @@
   function nearest(subId, from) {
     var best = null, bd = Infinity;
     D.items().forEach(function (i) {
-      if (i.subcategory !== subId || S.isFound(i.id) || !D.shown(i.subcategory) || skipped.indexOf(i.id) >= 0) return;
+      if (i.subcategory !== subId || S.isFound(i.id) || !D.shown(i.subcategory) || skipped.indexOf(i.id) >= 0 || (App.UI && App.UI.kindHidden && App.UI.kindHidden(i))) return;   // sets or kinds switched off in the Map index
       var d = from ? Math.hypot(i.world.x - from.x, i.world.y - from.y) : 0;
       if (d < bd) { bd = d; best = i; }
     });

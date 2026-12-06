@@ -95,7 +95,8 @@ window.GTA_CONFIG = {
       id: 'collectibles', name: 'Exploration', blip: 'magnifier', color: '#2b3038',
       subs: [
         { id: 'cocaine-flamingos',      name: 'Cocaine Flamingos',      blip: 'flamingo',  color: '#24272e', fg: '#f07fae', documented: false, total: 125 },
-        { id: 'collectible-cards', sheet: [3, 6],      name: 'Collectible Cards',      blip: 'cards',     color: '#24272e', fg: '#e8edf4', documented: false, total: 480 },
+        { id: 'collectible-cards', sheet: [3, 6],      name: 'Collectible Cards',      blip: 'cards',     color: '#24272e', fg: '#e8edf4', documented: false, total: 480,
+          pickSets: true },   // only 15 of the 18 sets count: the Map index lets you pick them (js/app.js setChips)
         { id: 'waink-locations', sheet: [11, 7],         name: 'WAiNK Locations',        blip: 'magnifier', color: '#24272e', fg: '#e8edf4', documented: true, total: 108 },
         { id: 'magazines', sheet: [11, 3],              name: 'Magazines, Books & Comics',              blip: 'magazine',  color: '#24272e', fg: '#e8edf4', documented: false, total: 34 },
         { id: 'unique-playlists', sheet: [9, 6], name: 'Unique Playlists', blip: 'nightclub', color: '#24272e', fg: '#e8edf4', documented: false, total: 7 },

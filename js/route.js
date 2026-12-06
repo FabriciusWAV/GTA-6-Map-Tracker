@@ -61,6 +61,23 @@ App.Route = (function () {
     }
     return items.slice(1);
   }
+  /* metres of the shortest open path through all items (each item tried as the start). Pure. */
+  function pathLen(items) {
+    var best = items.length ? Infinity : 0;
+    items.forEach(function (s) {
+      var o = order(s.world, items.filter(function (x) { return x !== s; })), L = 0, p = s.world;
+      o.forEach(function (it) { L += dist(p, it.world); p = it.world; });
+      if (L < best) best = L;
+    });
+    return best;
+  }
+  /* sets: [{ name, done, len }] → names to keep when `need` sets are enough:
+     finished sets first, then the shortest of the rest. Pure. */
+  function pickShortest(sets, need) {
+    var done = sets.filter(function (s) { return s.done; }), rest = sets.filter(function (s) { return !s.done; });
+    rest.sort(function (a, b) { return a.len - b.len; });
+    return done.concat(rest.slice(0, Math.max(0, need - done.length))).map(function (s) { return s.name; });
+  }
   function reverse(a, i, k) { while (i < k) { var t = a[i]; a[i] = a[k]; a[k] = t; i++; k--; } }
 
   /* start(subId | { subs: [...], label, area }, fromItemId, n, fromWorld) */
@@ -194,5 +211,5 @@ App.Route = (function () {
   /* wait for the map to exist (app.js runs M.init before us) */
   setTimeout(function () { draw(); render(); }, 0);
 
-  return { start: start, clear: clear, replan: replan, next: next, order: order, active: function () { return st; } };
+  return { start: start, clear: clear, replan: replan, next: next, order: order, pathLen: pathLen, pickShortest: pickShortest, fmt: fmt, active: function () { return st; } };
 })();

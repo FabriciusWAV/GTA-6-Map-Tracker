@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Collectible Cards: pick the sets you go for. Each set shows the cards left and its route length, shortest first; "Keep the 15 shortest" picks them for you.
+- The Play view skips stunt kinds and card sets you have switched off.
+
 ## 1.0.0 – 2026-12-06
 
 The first finished version. Everything below is in it.

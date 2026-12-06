@@ -132,6 +132,8 @@ The top bar shows five pages (Map, Dashboard, 100% Checklist, Platinum, What's m
 
 **Kinds of stunts:** under *Stunts* in the map index, small toggles show or hide Stunt Jumps, Under the Bridge, Knife Flights and Base Jumps one by one (Alt+click: only that kind). Routes, **J** and the Stream Deck *next* skip hidden kinds. Other types can get the same toggles with a `kinds` entry in `data/config.js`.
 
+**Card sets:** only 15 of the 18 Collectible Card sets count for 100%. Under *Collectible Cards* in the map index, each set shows the cards left and the length of a route through them, shortest first. Click a set to hide it; **Keep the 15 shortest** keeps the sets you have finished plus the shortest of the rest. Hidden sets are left out of the map, routes, **J** and the Play view.
+
 **Backup dot:** the dot in the top right is green when the last backup was saved, amber while saving and red when the server is not reachable (click it for the backup options).
 
 **Saved views:** under *Map index*, *＋ Save view* stores the types and status you see now as a one-click chip (e.g. "Collectibles", "Trophy hunt"). The chip that matches the current filters is highlighted; × deletes it.

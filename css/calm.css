@@ -233,6 +233,16 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(3px); }
 .mi-kind small { color: var(--muted); font-variant-numeric: tabular-nums; }
 .mi-kind.off { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); color: var(--muted); }
 .mi-kind.off .blip { opacity: .35; filter: grayscale(1); }
+.mi-sets { display: grid; gap: 1px; padding: 0 6px 8px 32px; }
+.mi-sets .mi-kind { justify-content: space-between; gap: 8px; padding: 4px 9px; border-radius: 7px; background: transparent; text-align: left; min-width: 0; }
+.mi-sets .mi-kind span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mi-sets .mi-kind small { flex: none; white-space: nowrap; }
+.mi-sets .mi-kind:hover { background: rgba(255, 255, 255, .07); }
+.mi-sets .mi-kind.off { box-shadow: none; }
+.mi-sets .mi-kind.off span { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, .25); }
+.mi-sets .mi-pick { justify-content: flex-start; margin-bottom: 3px; }
+.mi-kind.done small { color: var(--ok, #5fd38d); }
+.mi-pick { background: transparent; color: var(--accent, #6aa9ff); box-shadow: inset 0 0 0 1px var(--hair); }
 .blip.xs { width: 16px; height: 16px; border-radius: 4px; }
 .blip.xs svg { width: 11px; height: 11px; }
 .blip.xs.spr-tile .spr { --s: 16px; }
