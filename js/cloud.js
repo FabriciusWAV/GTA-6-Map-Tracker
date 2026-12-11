@@ -48,14 +48,54 @@ App.Cloud = (function () {
   }
 
   /* ---------- save / load ---------- */
-  function dump() { var o = U.backupDump(localStorage); return o; }
+  /* each saved key remembers when it was last changed here, so two devices merge per key (U.syncMerge) */
+  var STAMPS = 'vimap.cloud.stamps', stamps = {}, lastCloud = null, applying = false, booted = false, watching = false;
+  var SKIP = /^gta6tracker\.(psn|layer|view)\.v1$/, rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
+  try { stamps = JSON.parse(localStorage.getItem(STAMPS)) || {}; } catch (e) {}
+  function saveStamps() { try { rawSet.call(localStorage, STAMPS, JSON.stringify(stamps)); } catch (e) {} }
+  window.addEventListener('load', function () { setTimeout(function () { booted = true; }, 1500); });   // defaults written while the page starts never beat the account
+  /* every change to the tracker's saved data (progress, notes, own markers, settings, overlays…) is one
+     localStorage write under "gta6tracker." – stamp it, and save it to the account a second later */
+  (function () {
+    var P = Storage.prototype;
+    function tracked(st, k) { return st === localStorage && typeof k === 'string' && k.indexOf('gta6tracker.') === 0 && !SKIP.test(k); }
+    function hit(k) { if (booted && !applying) { stamps[k] = Date.now(); saveStamps(); } if (watching) schedule(); }
+    P.setItem = function (k, v) {
+      var t = tracked(this, k), old = t ? this.getItem(k) : null, r = rawSet.apply(this, arguments);
+      if (t && old !== String(v)) hit(k); return r;
+    };
+    P.removeItem = function (k) {
+      var t = tracked(this, k), had = t && this.getItem(k) !== null, r = rawRemove.apply(this, arguments);
+      if (had) hit(k); return r;
+    };
+  })();
   function pull() {
     return fresh().then(function () { return api('/rest/v1/vi_map_saves?select=data,updated_at&user_id=eq.' + session.uid); })
-      .then(function (rows) { return rows && rows[0] ? rows[0].data : null; });
+      .then(function (rows) {
+        var b = rows && rows[0] ? rows[0].data : null;
+        lastCloud = b && U.isFullBackup(b) ? b : null;
+        if (lastCloud && lastCloud.data[PROGRESS]) { try { App.Store.mergeIn(JSON.parse(lastCloud.data[PROGRESS])); } catch (e) {} }   // found items: union
+        return lastCloud;
+      });
   }
-  function push(keepalive) {
-    if (!session || !watching) return Promise.resolve();        // never before the account's save is merged in
-    var o = dump(), body = JSON.stringify(o.data);
+  function merged() { return U.syncMerge({ data: U.backupDump(localStorage).data, stamps: stamps }, lastCloud, PROGRESS); }
+  /* write the other device's newer keys into this browser; the page reloads to show them */
+  function applyCloud(r) {
+    var ks = Object.keys(r.toLocal); if (!ks.length) return 0;
+    applying = true;
+    ks.forEach(function (k) { if (r.toLocal[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, r.toLocal[k]); stamps[k] = r.stamps[k]; });
+    applying = false; saveStamps();
+    return ks.length;
+  }
+  function reloadSynced() {
+    try { if (sessionStorage.getItem('vimap.cloud.synced')) return false; sessionStorage.setItem('vimap.cloud.synced', '1'); } catch (e) { return false; }
+    U.toast('Synced your changes from another device');
+    setTimeout(function () { location.reload(); }, 700);
+    return true;
+  }
+  function send(r, keepalive) {
+    var o = { kind: 'vi-map-backup', app: window.GTA_APP_VERSION, savedAt: Date.now(), data: r.data, stamps: r.stamps };
+    var body = JSON.stringify([r.data, r.stamps]);
     if (body === lastSent) return Promise.resolve();
     dot('busy');
     if (keepalive && body.length > 60000) keepalive = false;           // browsers cap keepalive requests at 64 KB
@@ -63,19 +103,21 @@ App.Cloud = (function () {
       return api('/rest/v1/vi_map_saves?on_conflict=user_id', { method: 'POST', keepalive: keepalive,
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: { user_id: session.uid, data: o, updated_at: new Date().toISOString() } });
-    }).then(function () { lastSent = body; status('Saved to your account ' + when(Date.now()), 'ok'); },
+    }).then(function () { lastSent = body; lastCloud = o; status('Saved to your account ' + when(Date.now()), 'ok'); },
       function () { status('Could not reach the cloud – your progress is still saved in this browser', 'down'); });
   }
+  /* save: read the account first (another device may have saved since), merge per key, then write.
+     Closing the page cannot wait for a read: it merges with the last copy it read. */
+  function push(keepalive) {
+    if (!session || !watching) return Promise.resolve();        // never before the account's save is merged in
+    if (keepalive) return send(merged(), true);
+    return pull().then(function () {
+      var r = merged();
+      if (Object.keys(r.toLocal).length) U.toast('Another device changed something', { label: 'Show', fn: function () { pull().catch(function () {}).then(function () { applyCloud(merged()); location.reload(); }); } }, 10000);
+      return send(r);
+    }, function () { status('Could not reach the cloud – your progress is still saved in this browser', 'down'); });
+  }
   function schedule() { if (!session) return; clearTimeout(timer); timer = setTimeout(push, 1000); }
-  /* every change to the tracker's saved data (progress, notes, own markers, settings, overlays…)
-     is one localStorage write under "gta6tracker." – watch those, so nothing waits for the next tab switch */
-  var watching = false, SKIP = /^gta6tracker.(psn|layer|view).v1$/;
-  (function () {
-    var P = Storage.prototype, set = P.setItem, rem = P.removeItem;
-    function hit(st, k) { if (watching && st === localStorage && typeof k === 'string' && k.indexOf('gta6tracker.') === 0 && !SKIP.test(k)) schedule(); }
-    P.setItem = function (k, v) { var r = set.apply(this, arguments); hit(this, k); return r; };
-    P.removeItem = function (k) { var r = rem.apply(this, arguments); hit(this, k); return r; };
-  })();
   function empty(raw) {
     var p = null; try { p = JSON.parse(raw); } catch (e) {}
     return !p || (!Object.keys(p.found || {}).length && !Object.keys(p.trophies || {}).length && !Object.keys(p.counters || {}).length);
@@ -96,18 +138,19 @@ App.Cloud = (function () {
   /* fetch the account's save and merge it in; only after that may this browser save over it */
   var retry = 0;
   function join() {
+    var local = localStorage.getItem(PROGRESS);
     return pull().then(function (b) {
-      var local = localStorage.getItem(PROGRESS);
-      if (b && U.isFullBackup(b) && empty(local) && !empty(b.data[PROGRESS])) {
-        try { if (sessionStorage.getItem('vimap.cloud.loaded')) return; sessionStorage.setItem('vimap.cloud.loaded', '1'); } catch (e) {}
-        U.backupLoad(localStorage, b);
+      var first = false; try { first = !sessionStorage.getItem('vimap.cloud.loaded'); } catch (e) {}
+      if (b && empty(local) && !empty(b.data[PROGRESS]) && first) {          // a new browser: take the whole save
+        try { sessionStorage.setItem('vimap.cloud.loaded', '1'); } catch (e) {}
+        applying = true; U.backupLoad(localStorage, b); applying = false;
+        stamps = Object.assign({}, b.stamps || {}); saveStamps();
         U.toast('Progress loaded from your account');
         setTimeout(function () { location.reload(); }, 700);
         return;
       }
-      if (b && U.isFullBackup(b) && b.data[PROGRESS]) {
-        try { if (App.Store.mergeIn(JSON.parse(b.data[PROGRESS]))) U.toast('Progress synced from your account'); } catch (e) {}
-      }
+      if (applyCloud(merged())) { if (reloadSynced()) return; }     // at most one reload per tab, then carry on
+      else try { sessionStorage.removeItem('vimap.cloud.synced'); } catch (e) {}
       if (!watching) {
         watching = true; retry = 0;
         App.Store.subscribe(schedule);
@@ -115,7 +158,7 @@ App.Cloud = (function () {
         if (App.Focus) App.Focus.subscribe(schedule);
       }
       if (!b && empty(local)) { status('Signed in – nothing saved yet', 'ok'); welcome(); }
-      lastSent = ''; return push();
+      lastSent = ''; return send(merged());
     }).catch(function () {
       if (!session) return;
       status('Could not reach your account – trying again; your progress is saved in this browser', 'down');
@@ -128,9 +171,8 @@ App.Cloud = (function () {
   document.addEventListener('visibilitychange', function () {
     if (!session) return;
     if (document.hidden) { clearTimeout(timer); push(true); return; }
-    pull().then(function (b) {
-      if (b && U.isFullBackup(b) && b.data[PROGRESS] && App.Store.mergeIn(JSON.parse(b.data[PROGRESS]))) U.toast('Progress synced from another device');
-    }).catch(function () {});
+    if (!watching) return;
+    pull().then(function () { if (applyCloud(merged())) reloadSynced(); }).catch(function () {});
   });
 
   /* ---------- links from Supabase e-mails: #access_token=…&type=signup|recovery (or #error=…) ----------

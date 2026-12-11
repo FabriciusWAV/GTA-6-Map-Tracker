@@ -65,6 +65,25 @@ App.util = (function () {
       for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && k.indexOf('gta6tracker.') === 0 && !BACKUP_SKIP.test(k)) o.data[k] = st.getItem(k); }
       return o;
     },
+    /* two devices, one account: each saved key carries the time it was last changed (stamps).
+       Per key the newer side wins – also a delete (stamp, but no value). Keys without stamps
+       (older saves) keep this browser's value. Progress (found items) is merged separately
+       (Store.mergeIn) before this, so the local value of 'progress' always goes out.
+       Returns the save to send and the keys this browser must change (null = remove). */
+    syncMerge: function (local, cloud, keep) {
+      var L = local.data || {}, C = (cloud && cloud.data) || {}, ls = local.stamps || {}, cs = (cloud && cloud.stamps) || {};
+      var out = {}, st = {}, toLocal = {}, seen = {};
+      [L, C, ls, cs].forEach(function (o) { Object.keys(o).forEach(function (k) { seen[k] = 1; }); });
+      Object.keys(seen).forEach(function (k) {
+        if (k.indexOf('gta6tracker.') !== 0 || BACKUP_SKIP.test(k)) return;
+        var lt = +ls[k] || 0, ct = +cs[k] || 0, cloudWins = ct > lt && k !== keep;
+        var v = cloudWins ? C[k] : L[k];
+        if (typeof v === 'string') out[k] = v;
+        if (cloudWins || lt) st[k] = cloudWins ? ct : lt;
+        if (cloudWins && (typeof v === 'string' ? v : null) !== (typeof L[k] === 'string' ? L[k] : null)) toLocal[k] = typeof v === 'string' ? v : null;
+      });
+      return { data: out, stamps: st, toLocal: toLocal };
+    },
     isFullBackup: function (o) { return !!(o && o.kind === 'vi-map-backup' && o.data && typeof o.data === 'object'); },
     /* replaces this browser's tracker keys with the file's; returns how many were written.
        Writes first and removes the leftovers after, so a full storage never leaves you with less than before. */
