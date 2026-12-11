@@ -22,10 +22,10 @@
     ['Everywhere', [
       ['Ctrl + K', 'Command palette: pages, types, areas, actions, markers'],
       ['/', 'Search (map, checklist and Platinum pages)'],
-      ['Alt + 1 – 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS · Play'],
+      window.GTA_HOSTED ? ['Alt + 1 – 5, 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · Play'] : ['Alt + 1 – 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS · Play'],
       ['?', 'This list']
     ]],
-    ['In any program (Start exe running)', [
+    window.GTA_HOSTED ? null : ['In any program (Start exe running)', [
       ['F9', 'Mark the current task found'],
       ['F10', 'Undo the latest change']
     ]],
@@ -42,7 +42,7 @@
   ];
   var dlg = document.createElement('dialog');
   dlg.className = 'editor keys-dlg'; dlg.id = 'keysDialog';
-  dlg.innerHTML = '<div class="keys-in"><h2>Keyboard shortcuts</h2>' + GROUPS.map(function (g) {
+  dlg.innerHTML = '<div class="keys-in"><h2>Keyboard shortcuts</h2>' + GROUPS.filter(Boolean).map(function (g) {
     return '<h3>' + g[0] + '</h3><dl>' + g[1].map(function (k) {
       return '<dt>' + k[0].split(' ').map(function (p) { return /^[+–·]$/.test(p) ? p : '<kbd>' + p + '</kbd>'; }).join(' ') + '</dt><dd>' + k[1] + '</dd>';
     }).join('') + '</dl>';

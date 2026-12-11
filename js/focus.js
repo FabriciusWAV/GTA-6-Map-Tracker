@@ -89,7 +89,7 @@ App.Focus = (function () {
   function pin(kind, id, itemId, label) {
     var f = { kind: kind, id: id, itemId: itemId || '' }, on = same(get(), f);
     return '<button class="pin' + (on ? ' on' : '') + '" data-focus-kind="' + kind + '" data-focus-id="' + U.esc(id) + '"' +
-      (itemId ? ' data-focus-item="' + U.esc(itemId) + '"' : '') + ' title="' + (on ? 'Current task (click to clear)' : 'Set as current task (OBS overlay)') + '">' +
+      (itemId ? ' data-focus-item="' + U.esc(itemId) + '"' : '') + ' title="' + (on ? 'Current task (click to clear)' : (window.GTA_HOSTED ? 'Set as current task' : 'Set as current task (OBS overlay)')) + '">' +
       PIN + (label ? '<span>' + label + '</span>' : '') + '</button>';
   }
   document.addEventListener('click', function (e) {

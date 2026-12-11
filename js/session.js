@@ -61,7 +61,7 @@ App.Session = (function () {
         '<span><b>' + s.trophies + '</b>troph' + (s.trophies === 1 ? 'y' : 'ies') + '</span>' +
         '<span title="' + (s.psn ? 'In-game % from PlayStation' : 'Site estimate') + '"><b class="up">' + gainTxt(s) + '</b>100%</span></div>' +
         (s.trophyNames.length ? '<p class="sess-tr">Trophies: ' + s.trophyNames.map(U.esc).join(', ') + '</p>' : '') +
-        '<p class="sess-note">A new session starts after 4 hours away. Also shown in OBS (Session layout).</p>' +
+        '<p class="sess-note">A new session starts after 4 hours away.' + (window.GTA_HOSTED ? '' : ' Also shown in OBS (Session layout).') + '</p>' +
         '<button class="sess-new">↺ Start a new session</button></div>' : '');
   }
   box.addEventListener('click', function (e) {

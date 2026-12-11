@@ -71,7 +71,7 @@ App.Settings = (function () {
   var more = document.createElement('div'); more.className = 'more';
   more.innerHTML = '<button class="more-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="More">' + IC.more + '</button>' +
     '<div class="more-pop" role="menu" hidden>' +
-      '<a role="menuitem" href="#overlay">' + IC.obs + '<span>OBS overlay</span><kbd>Alt 6</kbd></a>' +
+      (window.GTA_HOSTED ? '' : '<a role="menuitem" href="#overlay">' + IC.obs + '<span>OBS overlay</span><kbd>Alt 6</kbd></a>') +
       '<a role="menuitem" href="#play">' + IC.phone + '<span>Play view</span><kbd>Alt 7</kbd></a>' +
       '<hr>' +
       '<button role="menuitem" data-m="palette">' + IC.cmd + '<span>Command palette</span><kbd>Ctrl K</kbd></button>' +
