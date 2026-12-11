@@ -445,3 +445,14 @@ html.hosted #backupRestore, html.hosted #phoneBtn { display: none !important; }
 .mn-region, .mn-area { display: none; }
 .map-calm .mn-region, .map-mid .mn-area { display: block; }
 @media (max-width: 600px) { .mn-region span { font-size: 17px; } .mn-area span { font-size: 10px; } }
+
+/* ---------- marker sheet on phones (js/sheet.js) ---------- */
+@media (max-width: 820px) {
+  .panel { transition: max-height .28s cubic-bezier(.2, .8, .2, 1), transform .28s cubic-bezier(.2, .8, .2, 1); padding-top: 10px; }
+  .panel::before { content: ''; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px;
+    border-radius: 3px; background: rgba(255, 255, 255, .28); z-index: 3; }
+  .panel .pn-head { touch-action: none; }
+  .panel.sheet-full { max-height: calc(100% - 64px); }
+}
+/* keyboard hints mean nothing on a touch screen */
+@media (hover: none) and (pointer: coarse) { .btn-found kbd, .pn-mini kbd, .sb-kbd, .sb-search kbd { display: none !important; } }

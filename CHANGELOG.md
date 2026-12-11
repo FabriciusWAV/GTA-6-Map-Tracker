@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Phones: the marker panel is a real bottom sheet – drag it up for everything, down to make it small or close it; tap the handle to switch.
+- Phones: keyboard hints (F, /) are hidden on touch screens.
 - Place names on the map: the big regions when zoomed out, the neighbourhoods as you zoom in, none up close.
 - Mac and iPhone use Apple's own system font.
 - Calmer map when zoomed out: clusters are small quiet dots; numbers, rings and ticks come back as you zoom in.
