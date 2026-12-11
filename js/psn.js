@@ -11,7 +11,16 @@ App.PSN = (function () {
   var U = App.util, D = App.Data;
   var LS_CACHE = 'gta6tracker.psn.v1', LS_MAP = 'gta6tracker.psnMap.v1';
   var st = U.lsGet(LS_CACHE, null), reachable = null, subs = new Set(), byLocal = {}, byReq = {}, inGame = null, busy = false;
-  if (location.protocol.indexOf('http') !== 0 || window.GTA_HOSTED) reachable = false;
+  /* hosted version: the psn Edge Function (supabase/functions/psn) instead of the local server */
+  var CLOUD = !!(App.Cloud && App.Cloud.on);
+  if (location.protocol.indexOf('http') !== 0 || (window.GTA_HOSTED && !CLOUD)) reachable = false;
+  var OFFLINE = CLOUD ? 'PlayStation sync is not reachable right now – try again in a minute' : 'PSN needs the tracker server (node scripts/serve.mjs)';
+  function call(action, body) {
+    if (CLOUD) return App.Cloud.fn('psn', Object.assign({ action: action }, body || {}));
+    var path = 'api/psn/' + action;
+    var opt = action === 'status' ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) };
+    return fetch(path, opt).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+  }
 
   function norm(s) { return String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
   function manual() { var m = U.lsGet(LS_MAP, {}); return m && typeof m === 'object' ? m : {}; }
@@ -52,34 +61,31 @@ App.PSN = (function () {
     emit();
   }
   function fetchStatus() {
-    if (reachable === false && (location.protocol.indexOf('http') !== 0 || window.GTA_HOSTED)) return;
-    fetch('api/psn/status', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    if (reachable === false && (location.protocol.indexOf('http') !== 0 || (window.GTA_HOSTED && !CLOUD))) return;
+    if (CLOUD && !App.Cloud.signedIn()) return;
+    call('status')
       .then(function (s) { reachable = true; set(s); if (s.syncing) setTimeout(fetchStatus, 2000); })
       .catch(function () { reachable = false; emit(); });
   }
   function sync() {
     if (busy) return; busy = true; emit();
-    fetch('api/psn/sync', { method: 'POST' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    call('sync')
       .then(function (s) {
         reachable = true; busy = false; set(s);
         U.toast(s.error ? 'PSN: ' + s.error : 'PSN synced – ' + earnedCount() + ' trophies earned');
       })
-      .catch(function () { reachable = false; busy = false; emit(); U.toast('PSN sync needs the tracker server (node scripts/serve.mjs)'); });
-  }
-  function post(path, body) {
-    return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); });
+      .catch(function () { reachable = false; busy = false; emit(); U.toast(OFFLINE); });
   }
   function connect(value) {
     if (busy) return; busy = true; emit();
-    post('api/psn/connect', { npsso: value }).then(function (s) {
+    call('connect', { npsso: value }).then(function (s) {
       reachable = true; busy = false; set(s);
       U.toast(s.error ? 'PSN: ' + s.error : 'PlayStation connected' + (s.title ? ' – ' + earnedCount() + ' trophies earned' : ''));
-    }).catch(function () { reachable = false; busy = false; emit(); U.toast('PSN needs the tracker server (node scripts/serve.mjs)'); });
+    }).catch(function () { reachable = false; busy = false; emit(); U.toast(OFFLINE); });
   }
   function disconnect() {
-    if (!confirm('Disconnect PlayStation? The saved token is deleted from this computer. Trophies already ticked by hand stay ticked.')) return;
-    post('api/psn/disconnect').then(function (s) { set(s); U.toast('PlayStation disconnected'); }).catch(function () {});
+    if (!confirm('Disconnect PlayStation? The saved login is deleted' + (CLOUD ? '' : ' from this computer') + '. Trophies already ticked by hand stay ticked.')) return;
+    call('disconnect').then(function (s) { set(s); U.toast('PlayStation disconnected'); }).catch(function () {});
   }
   function earnedCount() { return ((st && st.trophies) || []).filter(function (p) { return p.earned; }).length; }
 
@@ -103,13 +109,13 @@ App.PSN = (function () {
       '<li>Paste it below and click <b>Connect</b>. Trophies are then checked every 5 minutes.</li></ol>' +
       '<form class="psn-form" data-psn-form><input type="password" name="npsso" autocomplete="off" spellcheck="false" placeholder="Paste your NPSSO token (64 characters)" aria-label="NPSSO token">' +
       '<button class="ob-btn primary sm"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Connecting…' : 'Connect') + '</button></form>' +
-      '<p class="psn-fine">The token works like a password for your PlayStation account. It is saved only on this computer (in the <code>.env</code> file) and never shown again. ' +
+      '<p class="psn-fine">The token works like a password for your PlayStation account. ' + (CLOUD ? 'It is used once to sign in to PlayStation and then thrown away – only the login it creates is kept, in a part of your account the page itself can never read.' : 'It is saved only on this computer (in the <code>.env</code> file) and never shown again.') + ' ' +
       'This uses the unofficial API of the PlayStation app (read-only, your own trophies), which Sony does not officially support.</p>';
   }
   function cardHtml() {
     var head = '<div class="psn-head"><span class="psn-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 4.2v15.2l3.4 1.1V7.8c0-.6.3-1 .7-.8.6.2.7.8.7 1.4v5.1c2.1 1 3.8 0 3.8-2.7 0-2.8-1-4-3.9-5-1.1-.4-3.2-1-4.7-1.6Zm4.1 14.1 5.5-2c.6-.2.7-.5.2-.7-.5-.2-1.4-.1-2 .1l-3.7 1.3v-2.1l.2-.1s1.1-.4 2.6-.5c1.5-.2 3.3 0 4.7.6 1.6.5 1.8 1.2 1.4 1.8-.4.5-1.5.9-1.5.9l-7.4 2.7v-2Zm-10.2-.2c-1.7-.5-2-1.5-1.2-2.1.7-.5 1.9-.9 1.9-.9l5-1.8v2l-3.6 1.3c-.6.2-.7.5-.2.7.5.2 1.4.1 2-.1l1.8-.7v1.9l-.4.1c-1.8.3-3.7.2-5.3-.4Z"/></svg></span>' +
       '<div class="psn-t"><b>PlayStation trophy sync</b>';
-    if (reachable === false) return '<div class="psn-card off">' + head + '<small>Needs the tracker server – start it with <code>node scripts/serve.mjs</code>.</small></div></div></div>';
+    if (reachable === false) return '<div class="psn-card off">' + head + '<small>' + (CLOUD ? 'Not reachable right now – it tries again by itself.' : 'Needs the tracker server – start it with <code>node scripts/serve.mjs</code>.') + '</small></div></div></div>';
     if (!st) return '<div class="psn-card">' + head + '<small>Checking…</small></div></div></div>';
     if (!st.configured) return '<div class="psn-card setup">' + head + '<small>Not connected. Unlocked trophies can be ticked off automatically from your PSN account.</small>' +
       (st.error ? '<small class="psn-err">' + U.esc(st.error) + '</small>' : '') + '</div>' +
@@ -154,12 +160,12 @@ App.PSN = (function () {
     var m = manual(); m[s.dataset.psnMap] = +s.value; U.lsSet(LS_MAP, m); emit();
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) fetchStatus(); });
-  setInterval(function () { if (!document.hidden) fetchStatus(); }, 60000);
+  setInterval(function () { if (!document.hidden) fetchStatus(); }, CLOUD ? 150000 : 60000);
 
   rebuild();
   setTimeout(fetchStatus, 0);
   return {
-    status: function () { return st; }, sync: sync, cardHtml: cardHtml,
+    status: function () { return st; }, sync: sync, cardHtml: cardHtml, refresh: fetchStatus,
     earned: function (localId) { var x = byLocal[localId]; return !!(x && x.earned); },
     /* the game's count for a 100% requirement (or null), and the in-game 100% % from A Long Road */
     reqValue: function (reqId) { return byReq[reqId] != null ? byReq[reqId] : null; },

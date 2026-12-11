@@ -76,6 +76,7 @@ App.Cloud = (function () {
   function start() {
     hideGate(); acct();
     status('Checking your account…', 'busy');
+    if (App.PSN && App.PSN.refresh) App.PSN.refresh();
     return pull().then(function (b) {
       var local = localStorage.getItem(PROGRESS);
       if (b && U.isFullBackup(b) && empty(local) && !empty(b.data[PROGRESS])) {
@@ -181,5 +182,10 @@ App.Cloud = (function () {
     else showGate();
   });
   if (!session) document.documentElement.classList.add('locked');
-  return { on: true, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; } };
+  /* call a Supabase Edge Function as the signed-in account (PSN sync: supabase/functions/psn) */
+  function fn(name, body) {
+    if (!session) return Promise.reject(new Error('Sign in first'));
+    return fresh().then(function () { return api('/functions/v1/' + name, { method: 'POST', body: body || {} }); });
+  }
+  return { on: true, fn: fn, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; } };
 })();
