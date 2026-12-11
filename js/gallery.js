@@ -7,7 +7,8 @@
    Order shown: your own screenshots first (your gameplay), then the
    dataset's images (IGN/Map Genie), then a legacy single `image`.
    Your images: metadata in localStorage (gta6tracker.images.v1),
-   uploaded files as Blobs in IndexedDB (never leave your browser).
+   uploaded files as Blobs in IndexedDB, with a copy on the local server
+   (data/backups/images) or, on the website, in your account (Supabase Storage).
    Missing/broken images fall back to a clean "not available yet" state.
    ========================================================================== */
 App.Images = (function () {
@@ -66,21 +67,28 @@ App.Images = (function () {
     })).then(function (l) { return l.filter(function (r) { return r.url; }); });
   }
 
-  /* ---- server copy of uploaded files (data/backups/images, needs scripts/serve.mjs) ---- */
-  var srv = location.protocol.indexOf('http') === 0 && !window.GTA_HOSTED;
+  /* ---- copy of uploaded files: your account on the website (js/cloud.js), else the local server ---- */
+  var cloud = App.Cloud && App.Cloud.on;
+  var srv = cloud || (location.protocol.indexOf('http') === 0 && !window.GTA_HOSTED);
+  function ok(r) { if (!r.ok) throw new Error('image copy ' + r.status); return r; }
+  var remote = cloud ? App.Cloud.files : {
+    list: function () { return fetch('api/backup/images', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }); },
+    put: function (name, blob) { return fetch('api/backup/image/' + name, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob }).then(ok); },
+    get: function (name) { return fetch('data/backups/images/' + name).then(function (r) { return r.ok ? r.blob() : null; }); },
+    del: function (name) { return fetch('api/backup/image/' + name, { method: 'DELETE' }); }
+  };
   function fname(key) { return key.replace(':', '_') + '.jpg'; }
   function upload(key, blob) {
-    if (!srv || !blob) return Promise.resolve();
-    return fetch('api/backup/image/' + fname(key), { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob })
-      .then(function (r) { if (!r.ok) throw new Error('upload ' + r.status); });
+    if (!srv || !blob || (cloud && !App.Cloud.signedIn())) return Promise.resolve();
+    return remote.put(fname(key), blob);
   }
   /* both directions: files only this browser has go up, files only the server has come down */
   function syncFiles() {
-    if (!srv) return Promise.resolve();
+    if (!srv || (cloud && !App.Cloud.signedIn())) return Promise.resolve();
     var keys = [];
     Object.keys(all()).forEach(function (m) { (all()[m] || []).forEach(function (r) { if (r.blob) keys.push('img:' + r.id, 'thumb:' + r.id); }); });
     if (!keys.length) return Promise.resolve();
-    return fetch('api/backup/images', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (have) {
+    return remote.list().then(function (have) {
       if (!have) return;
       var onSrv = new Set(have), up = 0, down = 0;
       return keys.reduce(function (p, key) {
@@ -88,7 +96,7 @@ App.Images = (function () {
           return kv('readonly', function (s) { return s.get(key); }).then(function (b) {
             if (b && !onSrv.has(fname(key))) { up++; return upload(key, b); }
             if (!b && onSrv.has(fname(key))) {
-              return fetch('data/backups/images/' + fname(key)).then(function (r) { return r.ok ? r.blob() : null; }).then(function (nb) {
+              return remote.get(fname(key)).catch(function () { return null; }).then(function (nb) {
                 if (nb) { down++; return kv('readwrite', function (s) { return s.put(nb, key); }); }
               });
             }
@@ -100,7 +108,7 @@ App.Images = (function () {
       });
     }).catch(function (e) { console.warn('[images] backup sync failed', e); });
   }
-  if (srv) setTimeout(syncFiles, 2500);
+  if (srv && !cloud) setTimeout(syncFiles, 2500);          // the website syncs once you are signed in (js/cloud.js)
 
   return {
     syncFiles: syncFiles,
@@ -139,7 +147,7 @@ App.Images = (function () {
       U.lsSet(LS, o);
       if (r && r.blob) {
         kv('readwrite', function (s) { s.delete('img:' + imgId); return s.delete('thumb:' + imgId); }).catch(function () {});
-        if (srv) ['img_', 'thumb_'].forEach(function (p) { fetch('api/backup/image/' + p + imgId + '.jpg', { method: 'DELETE' }).catch(function () {}); });
+        if (srv && !(cloud && !App.Cloud.signedIn())) ['img_', 'thumb_'].forEach(function (p) { remote.del(p + imgId + '.jpg').catch(function () {}); });
       }
       emit(markerId);
     },
@@ -206,7 +214,7 @@ App.Gallery = (function () {
       if (g === 'spoil') { state.list[state.i]._shown = true; draw(el); }
       if (g === 'open') { if (state.list[state.i].spoiler && !state.list[state.i]._shown) return; lightbox(state.i); }
       if (g === 'add') openAdd(state.item);
-      if (g === 'del' && confirm('Remove this screenshot? It is deleted from this browser and cannot be restored.')) I.remove(state.item.id, state.list[state.i].id);
+      if (g === 'del' && confirm('Remove this screenshot? It is deleted everywhere it is saved and cannot be restored.')) I.remove(state.item.id, state.list[state.i].id);
     };
   }
 
@@ -253,7 +261,7 @@ App.Gallery = (function () {
     if (!dlg) {
       dlg = document.createElement('dialog'); dlg.className = 'editor img-dlg';
       dlg.innerHTML = '<form method="dialog"><h2>Add screenshot</h2><p class="muted small" id="imgFor"></p>' +
-        '<label>Upload from this computer<input type="file" name="file" accept="image/*"></label>' +
+        '<label>Upload a picture<input type="file" name="file" accept="image/*"></label>' +
         '<label>…or image URL<input name="url" placeholder="https://…  or  images/my-shot.jpg"></label>' +
         '<label>Caption<input name="caption" maxlength="120" placeholder="e.g. Location overview / Close-up"></label>' +
         '<div class="grid2"><label>Source<input name="imageSource" placeholder="Own screenshot"></label>' +

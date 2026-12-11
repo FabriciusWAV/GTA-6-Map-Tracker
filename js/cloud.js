@@ -77,6 +77,7 @@ App.Cloud = (function () {
     hideGate(); acct();
     status('Checking your account…', 'busy');
     if (App.PSN && App.PSN.refresh) App.PSN.refresh();
+    if (App.Images && App.Images.syncFiles) setTimeout(App.Images.syncFiles, 2500);
     return pull().then(function (b) {
       var local = localStorage.getItem(PROGRESS);
       if (b && U.isFullBackup(b) && empty(local) && !empty(b.data[PROGRESS])) {
@@ -187,5 +188,25 @@ App.Cloud = (function () {
     if (!session) return Promise.reject(new Error('Sign in first'));
     return fresh().then(function () { return api('/functions/v1/' + name, { method: 'POST', body: body || {} }); });
   }
-  return { on: true, fn: fn, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; } };
+  /* screenshot files in Supabase Storage: bucket vi-map-images, folder = your account id (supabase/vi_map_images.sql) */
+  var BUCKET = 'vi-map-images';
+  function store(method, path, body, type) {
+    if (!session) return Promise.reject(new Error('Sign in first'));
+    return fresh().then(function () {
+      var h = { apikey: cfg.key, Authorization: 'Bearer ' + session.access_token };
+      if (type) h['Content-Type'] = type;
+      if (method === 'POST' && type === 'image/jpeg') h['x-upsert'] = 'true';
+      return fetch(cfg.url + '/storage/v1/' + path, { method: method, headers: h, body: body });
+    }).then(function (r) { if (!r.ok) throw new Error('Storage ' + r.status); return r; });
+  }
+  var files = {
+    list: function () {
+      return store('POST', 'object/list/' + BUCKET, JSON.stringify({ prefix: session.uid + '/', limit: 1000 }), 'application/json')
+        .then(function (r) { return r.json(); }).then(function (l) { return l.map(function (f) { return f.name; }); });
+    },
+    put: function (name, blob) { return store('POST', 'object/' + BUCKET + '/' + session.uid + '/' + name, blob, 'image/jpeg'); },
+    get: function (name) { return store('GET', 'object/authenticated/' + BUCKET + '/' + session.uid + '/' + name).then(function (r) { return r.blob(); }); },
+    del: function (name) { return store('DELETE', 'object/' + BUCKET + '/' + session.uid + '/' + name); }
+  };
+  return { on: true, fn: fn, files: files, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; } };
 })();
