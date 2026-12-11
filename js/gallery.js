@@ -166,7 +166,7 @@ App.Gallery = (function () {
   var TRASH = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Z"/></svg>';
 
   function placeholder(el) {
-    el.innerHTML = '<div class="gal-empty">' + CAM + '<b>Screenshot not available yet</b><button class="gal-add" data-g="add">+ Add screenshot</button></div>';
+    el.innerHTML = '<div class="gal-empty">' + CAM + '<b>No screenshot yet</b><button class="gal-add" data-g="add">+ Add</button></div>';
   }
 
   function draw(el) {

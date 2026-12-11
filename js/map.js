@@ -119,7 +119,8 @@ App.Map = (function () {
     return L.divIcon({
       className: 'mk-wrap',
       html: '<div class="' + cls + '" style="--bg:' + look.bg + ';--fg:' + look.fg + '">' + (look.sheet ? App.Icons.sprite(look.sheet) : App.Icons.svg(look.glyph)) +
-            (f ? '<i class="mk-check">' + App.Icons.svg('check') + '</i>' : '') + '</div>',
+            (f ? '<i class="mk-check">' + App.Icons.svg('check') + '</i>' : '') +
+            '<span class="sr">' + U.esc(item.name + (sub ? ' – ' + sub.name : '') + (f ? ', done' : '')) + '</span></div>',   // what a screen reader says
       iconSize: [24, 24], iconAnchor: [12, 12]
     });
   }
@@ -160,7 +161,7 @@ App.Map = (function () {
         html: '<div class="cl cl-one' + (found === n ? ' all' : '') + (look.sheet ? ' mk-spr' : '') + '" style="width:' + size + 'px;height:' + size + 'px;--bg:' + look.bg + ';--fg:' + look.fg + '">' +
               (look.sheet ? App.Icons.sprite(look.sheet) : App.Icons.svg(look.glyph)) + '<b class="cl-n">' + n + '</b>' +
               (found && found < n ? '<i style="--p:' + Math.round(found / n * 100) + '"></i>' : '') +
-              (found === n ? '<em class="cl-ok">' + App.Icons.svg('check') + '</em>' : '') + '</div>',
+              (found === n ? '<em class="cl-ok">' + App.Icons.svg('check') + '</em>' : '') + srCluster(n, found, D.sub(first.subcategory)) + '</div>',
         iconSize: [size, size]
       });
     }
@@ -168,9 +169,12 @@ App.Map = (function () {
       className: 'mk-wrap',
       html: '<div class="cl' + (found === n ? ' all' : '') + '" style="width:' + size + 'px;height:' + size + 'px"><b>' + n + '</b>' +
             (found && found < n ? '<i style="--p:' + Math.round(found / n * 100) + '"></i>' : '') +
-            (found === n ? '<em class="cl-ok">' + App.Icons.svg('check') + '</em>' : '') + '</div>',
+            (found === n ? '<em class="cl-ok">' + App.Icons.svg('check') + '</em>' : '') + srCluster(n, found) + '</div>',
       iconSize: [size, size]
     });
+  }
+  function srCluster(n, found, sub) {
+    return '<span class="sr">' + U.esc(n + ' ' + (sub ? sub.name : 'places') + ', ' + found + ' done – open to zoom in') + '</span>';
   }
 
   var HOVER = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
