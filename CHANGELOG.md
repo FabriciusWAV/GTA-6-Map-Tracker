@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Marker descriptions keep their paragraphs, lists and italics (about a third of them ran together on one line).
 - Ctrl + S (Cmd + S) saves to your account at once instead of opening the browser's "Save page".
 - The OBS overlay asks less often when nothing changes (2.5 s → 6 s after a quiet minute, 15 s while the tracker is closed).
 - A friendly "off the map" page for old or mistyped links.

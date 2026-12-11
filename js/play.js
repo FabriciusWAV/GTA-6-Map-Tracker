@@ -126,7 +126,7 @@
       '<h2>' + U.esc(it.name) + '</h2>' +
       '<small class="pv-where">' + U.esc(area) + (dist != null ? ' · ' + (dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : dist + ' m') + ' from the last one' : '') + '</small>' +
       (note ? '<p class="pv-note">' + U.esc(note) + '</p>' : '') +
-      (it.description ? '<p>' + U.esc(it.description) + '</p>' : '') +
+      (it.description ? '<div class="rich">' + U.richText(it.description) + '</div>' : '') +
       (it.hints && it.hints.length ? '<ul class="hints">' + it.hints.slice(0, 3).map(function (h) { return '<li>' + U.esc(h) + '</li>'; }).join('') + '</ul>' : '');
     built.querySelector('.pv-full').href = '#map/' + encodeURIComponent(it.id);
     setTimeout(function () { mini.invalidate(); mini.show(it, 4.75); }, 0);

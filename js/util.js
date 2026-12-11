@@ -6,6 +6,28 @@ App.util = (function () {
   var BACKUP_SKIP = /^gta6tracker\.(psn|layer|view)\.v1$/;
 
   return {
+    /* marker descriptions (plain text with a little markdown): paragraphs, "- " lists, _italic_, **bold**.
+       Escaped first, so nothing in the text can become HTML. */
+    richText: function (s) {
+      var esc = this.esc, out = [], list = null, para = [];
+      function inline(t) {
+        return esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/(^|[\s(])_([^_\s][^_]*?)_(?=$|[\s.,!?:;)])/g, '$1<em>$2</em>');
+      }
+      function flush() {
+        if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; }
+        if (list) { out.push('<ul>' + list.map(function (l) { return '<li>' + inline(l) + '</li>'; }).join('') + '</ul>'); list = null; }
+      }
+      String(s == null ? '' : s).replace(/\r/g, '').split('\n').forEach(function (line) {
+        var t = line.trim(), m = t.match(/^[-*•]\s+(.*)$/);
+        if (!t) { flush(); return; }
+        if (m) { if (para.length) { var l = list; list = null; flush(); list = l; } (list = list || []).push(m[1]); return; }
+        if (list) flush();
+        para.push(t);
+      });
+      flush();
+      return out.join('');
+    },
     esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); },
 
     /* Only allow http(s), relative paths, and (optionally) inline images. */

@@ -403,7 +403,7 @@
         (it.extra ? '<p class="approx-note">' + U.esc(it.extra) + '.</p>' : '') +
         (it.approx ? '<p class="approx-note">' + (it.near ? U.esc(it.description) : 'Area only – use the hint below.') + ' Drag the marker in Quick map mode (Q) to pin the exact spot.</p>' : '') +
         (it.location ? '<h3>Location</h3><p>' + U.esc(it.location) + '</p>' : '') +
-        (ch.text && !it.approx ? '<h3>Description</h3><p>' + U.esc(ch.text) + '</p>' : '') +
+        (ch.text && !it.approx ? '<h3>Description</h3><div class="rich">' + U.richText(ch.text) + '</div>' : '') +
         (it.hints.length ? '<h3>Hints</h3><ul class="hints">' + it.hints.map(function (h) { return '<li>' + U.esc(h) + '</li>'; }).join('') + '</ul>' : '') +
         '<textarea class="pn-note" id="pNote" rows="1" maxlength="2000" placeholder="Add a note…" aria-label="Your note">' + U.esc(noteOf(it.id)) + '</textarea>' +
         (it.wiki ? '<p class="meta"><a href="' + U.esc(it.wiki) + '" target="_blank" rel="noopener noreferrer">IGN guide for this location ↗</a></p>' : '') +
