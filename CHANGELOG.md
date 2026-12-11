@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sign-in: "Show" lets you see the password you type.
+- Your account: Change e-mail (confirm from both the old and the new inbox).
 - Marker descriptions keep their paragraphs, lists and italics (about a third of them ran together on one line).
 - Ctrl + S (Cmd + S) saves to your account at once instead of opening the browser's "Save page".
 - The OBS overlay asks less often when nothing changes (2.5 s → 6 s after a quiet minute, 15 s while the tracker is closed).

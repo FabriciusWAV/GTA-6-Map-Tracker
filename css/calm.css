@@ -370,3 +370,7 @@ html.hosted #backupRestore, html.hosted #phoneBtn { display: none !important; }
 .rich ul { margin: 0 0 8px; padding-left: 18px; }
 .rich li { margin: 2px 0; }
 .rich em { color: var(--muted); }
+.login-pw { position: relative; }
+.login-pw input { width: 100%; padding-right: 64px; box-sizing: border-box; }
+.login-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--muted); font: 500 12px var(--font); padding: 6px 8px; cursor: pointer; border-radius: 6px; }
+.login-eye:hover { color: var(--text); background: rgba(255, 255, 255, .06); }

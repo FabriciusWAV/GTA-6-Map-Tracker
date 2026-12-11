@@ -222,10 +222,12 @@ App.Cloud = (function () {
 
   /* ---------- links from Supabase e-mails: #access_token=…&type=signup|recovery (or #error=…) ----------
      read here, before the router sees the hash, then the address goes back to #map */
-  var linkType = null, linkError = '', started = false;
+  var linkType = null, linkError = '', linkNote = '', started = false;
   (function () {
-    var h = location.hash.slice(1); if (!/(^|&)(access_token|error)=/.test(h)) return;
+    var h = location.hash.slice(1); if (!/(^|&)(access_token|error|message)=/.test(h)) return;
     var p = new URLSearchParams(h);
+    /* changing e-mail: the first of the two links only says "now click the other one" */
+    if (p.get('message') && !p.get('access_token')) linkNote = 'One link confirmed – now click the link in your other inbox.';
     if (p.get('error')) linkError = String(p.get('error_description') || p.get('error')).replace(/\+/g, ' ');
     else if (p.get('access_token')) {
       keep({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600 });
@@ -243,7 +245,8 @@ App.Cloud = (function () {
     'in':  { sub: 'Sign in to keep your progress safe on every device.', go: 'Sign in' },
     up:    { sub: 'Create an account – your progress is saved to it automatically.', go: 'Create account' },
     reset: { sub: 'Enter your e-mail and you get a link to choose a new password.', go: 'Send link' },
-    newpw: { sub: 'Choose a new password (at least 8 characters).', go: 'Save password' }
+    newpw: { sub: 'Choose a new password (at least 8 characters).', go: 'Save password' },
+    email: { sub: 'Your new e-mail. You get a link in both your old and new inbox – click both to confirm.', go: 'Change e-mail' }
   };
   var mode = 'in', LEGAL = '<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="terms.html" target="_blank" rel="noopener">Terms</a>';
   function build() {
@@ -254,7 +257,8 @@ App.Cloud = (function () {
         '<div class="login-brand"><span class="vi">VI</span> Map Tracker</div>' +
         '<p class="login-sub"></p>' +
         '<input type="email" name="email" placeholder="E-mail" autocomplete="username">' +
-        '<input type="password" name="password" placeholder="Password">' +
+        '<div class="login-pw"><input type="password" name="password" placeholder="Password">' +
+          '<button type="button" class="login-eye" aria-label="Show password" aria-pressed="false">Show</button></div>' +
         '<input type="password" name="password2" placeholder="Repeat new password" autocomplete="new-password">' +
         '<label class="login-ok"><input type="checkbox" name="agree"><span>I agree to the ' + LEGAL + '</span></label>' +
         '<p class="login-msg" role="alert"></p>' +
@@ -276,6 +280,14 @@ App.Cloud = (function () {
       if (b.dataset.to === 'guest') { try { localStorage.setItem(GUEST, '1'); } catch (e2) {} hideGate(); guestStart(); return; }
       setMode(b.dataset.to); say('');
     };
+    /* Show / Hide what you type (both password fields) */
+    var eye = gate.querySelector('.login-eye');
+    eye.onclick = function () {
+      var on = f.password.type === 'password';
+      f.password.type = f.password2.type = on ? 'text' : 'password';
+      eye.textContent = on ? 'Hide' : 'Show'; eye.setAttribute('aria-pressed', on); eye.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+      f.password.focus();
+    };
     f.onsubmit = function (e) {
       e.preventDefault();
       var email = f.email.value.trim(), pw = f.password.value, m = mode;
@@ -289,11 +301,13 @@ App.Cloud = (function () {
         : m === 'up' ? api('/auth/v1/signup?redirect_to=' + encodeURIComponent(here()), { method: 'POST', auth: false,
             body: { email: email, password: pw, data: { agreed_terms_at: new Date().toISOString(), terms_version: '2026-12-11' } } })
         : m === 'reset' ? api('/auth/v1/recover?redirect_to=' + encodeURIComponent(here()), { method: 'POST', auth: false, body: { email: email } })
+        : m === 'email' ? fresh().then(function () { return api('/auth/v1/user?redirect_to=' + encodeURIComponent(here()), { method: 'PUT', body: { email: email } }); })
         : fresh().then(function () { return api('/auth/v1/user', { method: 'PUT', body: { password: pw } }); });
       req.then(function (r) {
         f.password.value = ''; f.password2.value = '';
         if (m === 'reset') { say('If that e-mail has an account, a link is on its way – check your inbox (and spam).', true); return; }
         if (m === 'newpw') { U.toast('New password saved'); hideGate(); if (!started) start(); return; }
+        if (m === 'email') { say('Check both inboxes and click the links. Until then you sign in with your old e-mail.', true); f.email.value = ''; return; }
         if (r && r.access_token) { keep(r); start(); return; }
         setMode('in'); say('Check your e-mail and click the link to confirm your account.', true);
       }).catch(function (err) {
@@ -314,12 +328,16 @@ App.Cloud = (function () {
     gate.querySelector('.login-sub').textContent = M.sub;
     f.querySelector('.login-go').textContent = M.go;
     f.email.hidden = m === 'newpw';
-    f.password.hidden = m === 'reset';
+    f.email.placeholder = m === 'email' ? 'New e-mail' : 'E-mail';
+    f.email.autocomplete = m === 'email' ? 'email' : 'username';
+    f.password.parentNode.hidden = m === 'reset' || m === 'email';
+    f.password.type = f.password2.type = 'password';
+    var eyeB = gate.querySelector('.login-eye'); eyeB.textContent = 'Show'; eyeB.setAttribute('aria-pressed', 'false');
     f.password.placeholder = m === 'newpw' ? 'New password' : 'Password';
     f.password.autocomplete = m === 'in' ? 'current-password' : 'new-password';
     f.password2.hidden = m !== 'newpw';
     gate.querySelector('.login-ok').hidden = m !== 'up';
-    var show = { reset: m === 'in', up: m === 'in', 'in': m === 'up' || m === 'reset', cancel: m === 'newpw' || (guest && !session), guest: m === 'in' && !guest && !session };
+    var show = { reset: m === 'in', up: m === 'in', 'in': m === 'up' || m === 'reset', cancel: m === 'newpw' || m === 'email' || (guest && !session), guest: m === 'in' && !guest && !session };
     gate.querySelectorAll('.login-links [data-to]').forEach(function (b) { b.hidden = !show[b.dataset.to]; });
   }
   function showGate(msg, m, good) {
@@ -397,7 +415,7 @@ App.Cloud = (function () {
     }
     box.innerHTML =
       '<div class="cloud-acct-h"><span class="muted small"></span><button type="button" data-a="out">Sign out</button></div>' +
-      '<div class="cloud-acct-b"><button type="button" data-a="pw">Change password</button><button type="button" data-a="export">Download my data</button>' +
+      '<div class="cloud-acct-b"><button type="button" data-a="pw">Change password</button><button type="button" data-a="email">Change e-mail</button><button type="button" data-a="export">Download my data</button>' +
       '<button type="button" data-a="delete" class="danger">Delete account…</button></div>' +
       '<p class="muted small cloud-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>';
     box.querySelector('span').innerHTML = '<b>Your account</b> · ' + U.esc(session && session.email || '');
@@ -412,6 +430,7 @@ App.Cloud = (function () {
         });
       }
       if (a === 'pw') showGate('', 'newpw');
+      if (a === 'email') showGate('', 'email');
       if (a === 'export') {
         var o = U.backupDump(localStorage);
         o.account = { email: session && session.email, exportedAt: new Date().toISOString() };
@@ -435,7 +454,8 @@ App.Cloud = (function () {
   window.addEventListener('load', function () {
     if (linkError) { showGate(/expired|invalid/i.test(linkError) ? 'That link has expired or was already used – ask for a new one.' : linkError); return; }
     if (linkType === 'recovery') { who().catch(function () {}).then(function () { showGate('', 'newpw'); }); return; }
-    if (linkType) { who().then(function () { U.toast('E-mail confirmed – welcome!'); }, function () {}).then(start); return; }
+    if (linkType) { who().then(function () { U.toast(linkType === 'email_change' ? 'Your e-mail is changed to ' + session.email : 'E-mail confirmed – welcome!'); }, function () {}).then(start); return; }
+    if (linkNote) setTimeout(function () { U.toast(linkNote, null, 8000); }, 800);
     if (session) fresh().then(start, function () { if (!session) return; start(); });
     else if (guest) guestStart();
     else showGate();
