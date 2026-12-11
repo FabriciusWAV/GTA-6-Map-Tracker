@@ -24,6 +24,13 @@ if (window.GTA_HOSTED) document.documentElement.classList.add('hosted');
 window.GTA_CONFIG = {
   /* Login + cloud save for the hosted version (js/cloud.js). Supabase project URL + publishable key:
      the key is meant to be public, Row Level Security keeps every account to its own save. */
+  /* Shown on privacy.html and terms.html: who runs the site and how to reach them (GDPR). */
+  legal: {
+    owner: '',          // your name
+    contact: '',        // an e-mail address people can write to about their data
+    country: 'Denmark',
+    updated: '11 December 2026'
+  },
   cloud: {
     url: 'https://groekwgdjbrichfvbgth.supabase.co',
     key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdyb2Vrd2dkamJyaWNoZnZiZ3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NDEzNDksImV4cCI6MjExMjUxNzM0OX0.djYP3usAO1zwQdzrDEEWYlp3uytMe8irhHUaaykkEpA'

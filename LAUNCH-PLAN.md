@@ -22,6 +22,9 @@ Det meste af indholdet må i dag kun bruges privat. Det skal løses først, elle
 
 ## Fase B – Sikkerhed og privatliv (GDPR – du er i DK/EU)
 
+> **Status 11-12-2026:** B.1, B.2, B.3, B.6, B.7, B.8 og B.9 er bygget og live (privacy.html, terms.html, konto-boks i Data & map tools, edge-funktionen `account`, krypterede PSN-tokens, 60 s sync-grænse, CORS kun til dit domæne, kvote 100 billeder/konto).
+> Tilbage, som kun du kan gøre: udfyld `legal.owner` og `legal.contact` i data/config.js · B.4 egen mailudbyder · B.5 Turnstile-captcha · slet `smart-endpoint` i dashboardet.
+
 | # | Opgave | Hvorfor | Str. |
 |---|---|---|---|
 | B.1 | **Privatlivspolitik + vilkår:** hvad der gemmes (e-mail, fremskridt, billeder, PSN-login), hvor (Supabase i Frankfurt, GitHub Pages), hvor længe, kontakt | Lovkrav, når andre opretter konto | M |

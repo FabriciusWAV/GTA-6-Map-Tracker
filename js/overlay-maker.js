@@ -140,7 +140,8 @@
           '<div class="ob-stage" id="obStage"><div class="ob-frame" id="obFrame"><iframe id="obIframe" title="Overlay preview" scrolling="no"></iframe><span class="ob-dim" id="obDim"></span></div></div>' +
         '</div>' +
         '<div class="ob-card"><div class="ob-f-h">Overlay URL</div>' +
-          '<div class="ob-url"><input id="obUrl" readonly><button class="ob-btn primary" id="obCopy">Copy URL</button><button class="ob-btn ghost" id="obOpen" title="Open in a new window">Open</button></div>' +
+          '<div class="ob-url"><input id="obUrl" readonly><button class="ob-btn primary" id="obCopy">Copy URL</button><button class="ob-btn ghost" id="obOpen" title="Open in a new window">Open</button>' +
+            (CLOUD ? '<button class="ob-btn ghost" id="obRotate" title="Makes a new private link – the old one stops working">New link</button>' : '') + '</div>' +
           '<ol class="ob-steps">' +
             '<li>In OBS: <b>Sources ＋ › Browser</b>.</li>' +
             '<li>Paste the URL. Set <b>Width <span class="ob-w">–</span></b> and <b>Height <span class="ob-h">–</span></b>.</li>' +
@@ -323,6 +324,11 @@
     $('#obCatReset').onclick = function () { cfg.cats = App.Live.DEFAULT_CATS.slice(); change(); };
     $('#obCatNone').onclick = function () { cfg.cats = []; change(); };
     $('#obCopy').onclick = function () { copy(url()); };
+    if ($('#obRotate')) $('#obRotate').onclick = function () {
+      if (!confirm('Make a new overlay link? The old link stops working – paste the new one into OBS afterwards.')) return;
+      App.Cloud.live.rotate().then(function (k) { liveKey = k; sync(); reload(); U.toast('New overlay link made – copy it into OBS'); },
+        function () { U.toast('Could not reach your account – try again'); });
+    };
     $('#obOpen').onclick = function () {
       var f = $('#obIframe');
       window.open(url(), 'vi-overlay', 'width=' + ((parseInt(f.style.width, 10) || 400) + 20) + ',height=' + ((parseInt(f.style.height, 10) || 400) + 60));

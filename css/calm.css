@@ -326,8 +326,20 @@ html.locked body > *:not(.login):not(.toast) { visibility: hidden; }
 .login-msg.good { color: var(--ok); }
 .login-go { height: 40px; border: 0; border-radius: var(--radius); background: var(--accent); color: #fff; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
 .login-go:disabled { opacity: .6; cursor: wait; }
-.login-switch { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; padding: 6px; }
-.login-switch:hover { color: var(--text); }
-.cloud-acct { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cloud-acct { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 4px; border-top: 1px solid var(--hair); }
+.cloud-acct-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cloud-acct-b { display: flex; flex-wrap: wrap; gap: 6px; }
+.cloud-acct .danger { color: var(--danger); }
+.cloud-legal { margin: 2px 0 0; }
+.cloud-legal a, .login-legal a, .login-ok a { color: var(--muted); }
+.login input[hidden], .login [hidden] { display: none !important; }
+.login-ok { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--muted); line-height: 1.4; cursor: pointer; }
+.login-ok input { height: auto; margin-top: 2px; accent-color: var(--accent); }
+.login-ok a:hover, .login-legal a:hover, .cloud-legal a:hover { color: var(--text); }
+.login-links { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.login-links button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; padding: 5px; }
+.login-links button:hover { color: var(--text); }
+.login-legal { text-align: center; font-size: 11.5px; margin: 6px 0 0; color: var(--dim); }
 /* server-only tools are hidden on the hosted version */
 html.hosted #backupRestore, html.hosted #phoneBtn { display: none !important; }
+.psn-beta { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--hair); border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: 2px; }

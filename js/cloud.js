@@ -74,7 +74,7 @@ App.Cloud = (function () {
 
   /* after sign-in (or on load with a session): bring this browser and the cloud together */
   function start() {
-    hideGate(); acct();
+    started = true; hideGate(); acct();
     status('Checking your account…', 'busy');
     if (App.PSN && App.PSN.refresh) App.PSN.refresh();
     if (App.Images && App.Images.syncFiles) setTimeout(App.Images.syncFiles, 2500);
@@ -106,53 +106,113 @@ App.Cloud = (function () {
     }).catch(function () {});
   });
 
-  /* ---------- the login screen ---------- */
-  function showGate(msg) {
-    if (!gate) {
-      gate = document.createElement('div');
-      gate.className = 'login';
-      gate.innerHTML =
-        '<form class="login-card" novalidate>' +
-          '<div class="login-brand"><span class="vi">VI</span> Map Tracker</div>' +
-          '<p class="login-sub">Sign in to keep your progress safe on every device.</p>' +
-          '<input type="email" name="email" placeholder="E-mail" autocomplete="username" required>' +
-          '<input type="password" name="password" placeholder="Password" autocomplete="current-password" minlength="6" required>' +
-          '<p class="login-msg" role="alert"></p>' +
-          '<button type="submit" class="login-go">Sign in</button>' +
-          '<button type="button" class="login-switch">New here? Create an account</button>' +
-        '</form>';
-      document.body.appendChild(gate);
-      var f = gate.querySelector('form'), mode = 'in';
-      gate.querySelector('.login-switch').onclick = function () {
-        mode = mode === 'in' ? 'up' : 'in';
-        f.querySelector('.login-go').textContent = mode === 'in' ? 'Sign in' : 'Create account';
-        this.textContent = mode === 'in' ? 'New here? Create an account' : 'Have an account? Sign in';
-        f.password.autocomplete = mode === 'in' ? 'current-password' : 'new-password';
-        say('');
-      };
-      f.onsubmit = function (e) {
-        e.preventDefault();
-        var email = f.email.value.trim(), pw = f.password.value;
-        if (!/^\S+@\S+\.\S+$/.test(email)) { say('Enter your e-mail.'); return; }
-        if (pw.length < 6) { say('The password needs at least 6 characters.'); return; }
-        var go = f.querySelector('.login-go'); go.disabled = true; say('');
-        var req = mode === 'in'
-          ? api('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email: email, password: pw } })
-          : api('/auth/v1/signup', { method: 'POST', auth: false, body: { email: email, password: pw } });
-        req.then(function (r) {
-          if (r && r.access_token) { keep(r); f.password.value = ''; start(); return; }
-          say('Check your e-mail and click the link to confirm, then sign in here.', true);
-          gate.querySelector('.login-switch').click();
-        }).catch(function (err) {
-          var m = String(err.message || '');
-          say(/invalid login/i.test(m) ? 'Wrong e-mail or password.' : /not confirmed/i.test(m) ? 'Confirm your e-mail first (check your inbox).' : /registered|exists/i.test(m) ? 'That e-mail already has an account – sign in instead.' : m || 'Could not reach the server.');
-        }).then(function () { go.disabled = false; });
-      };
+  /* ---------- links from Supabase e-mails: #access_token=…&type=signup|recovery (or #error=…) ----------
+     read here, before the router sees the hash, then the address goes back to #map */
+  var linkType = null, linkError = '', started = false;
+  (function () {
+    var h = location.hash.slice(1); if (!/(^|&)(access_token|error)=/.test(h)) return;
+    var p = new URLSearchParams(h);
+    if (p.get('error')) linkError = String(p.get('error_description') || p.get('error')).replace(/\+/g, ' ');
+    else if (p.get('access_token')) {
+      keep({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: +p.get('expires_in') || 3600 });
+      linkType = p.get('type') || 'signup';
     }
-    say(msg || '');
+    history.replaceState(null, '', location.pathname + location.search + '#map');
+  })();
+  function who() {                       // e-mail + account id after signing in from a link
+    return api('/auth/v1/user').then(function (u) { if (u && session) { session.email = u.email; session.uid = u.id; keep(session); } });
+  }
+  function here() { return location.origin + location.pathname; }
+
+  /* ---------- the login screen: sign in · create account · forgot password · new password ---------- */
+  var MODES = {
+    'in':  { sub: 'Sign in to keep your progress safe on every device.', go: 'Sign in' },
+    up:    { sub: 'Create an account – your progress is saved to it automatically.', go: 'Create account' },
+    reset: { sub: 'Enter your e-mail and you get a link to choose a new password.', go: 'Send link' },
+    newpw: { sub: 'Choose a new password (at least 8 characters).', go: 'Save password' }
+  };
+  var mode = 'in', LEGAL = '<a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="terms.html" target="_blank" rel="noopener">Terms</a>';
+  function build() {
+    gate = document.createElement('div');
+    gate.className = 'login';
+    gate.innerHTML =
+      '<form class="login-card" novalidate>' +
+        '<div class="login-brand"><span class="vi">VI</span> Map Tracker</div>' +
+        '<p class="login-sub"></p>' +
+        '<input type="email" name="email" placeholder="E-mail" autocomplete="username">' +
+        '<input type="password" name="password" placeholder="Password">' +
+        '<input type="password" name="password2" placeholder="Repeat new password" autocomplete="new-password">' +
+        '<label class="login-ok"><input type="checkbox" name="agree"><span>I agree to the ' + LEGAL + '</span></label>' +
+        '<p class="login-msg" role="alert"></p>' +
+        '<button type="submit" class="login-go"></button>' +
+        '<div class="login-links">' +
+          '<button type="button" data-to="reset">Forgot password?</button>' +
+          '<button type="button" data-to="up">New here? Create an account</button>' +
+          '<button type="button" data-to="in">Have an account? Sign in</button>' +
+          '<button type="button" data-to="cancel">Cancel</button>' +
+        '</div>' +
+        '<p class="login-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>' +
+      '</form>';
+    document.body.appendChild(gate);
+    var f = gate.querySelector('form');
+    gate.querySelector('.login-links').onclick = function (e) {
+      var b = e.target.closest('[data-to]'); if (!b) return;
+      if (b.dataset.to === 'cancel') { hideGate(); if (!started) start(); return; }
+      setMode(b.dataset.to); say('');
+    };
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var email = f.email.value.trim(), pw = f.password.value, m = mode;
+      if (m !== 'newpw' && !/^\S+@\S+\.\S+$/.test(email)) { say('Enter your e-mail.'); return; }
+      if (m === 'in' && !pw) { say('Enter your password.'); return; }
+      if ((m === 'up' || m === 'newpw') && pw.length < 8) { say('Choose a password with at least 8 characters.'); return; }
+      if (m === 'newpw' && pw !== f.password2.value) { say('The two passwords are not the same.'); return; }
+      if (m === 'up' && !f.agree.checked) { say('Please accept the Privacy Policy and Terms first.'); return; }
+      var go = f.querySelector('.login-go'); go.disabled = true; say('');
+      var req = m === 'in' ? api('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email: email, password: pw } })
+        : m === 'up' ? api('/auth/v1/signup?redirect_to=' + encodeURIComponent(here()), { method: 'POST', auth: false,
+            body: { email: email, password: pw, data: { agreed_terms_at: new Date().toISOString(), terms_version: '2026-12-11' } } })
+        : m === 'reset' ? api('/auth/v1/recover?redirect_to=' + encodeURIComponent(here()), { method: 'POST', auth: false, body: { email: email } })
+        : fresh().then(function () { return api('/auth/v1/user', { method: 'PUT', body: { password: pw } }); });
+      req.then(function (r) {
+        f.password.value = ''; f.password2.value = '';
+        if (m === 'reset') { say('If that e-mail has an account, a link is on its way – check your inbox (and spam).', true); return; }
+        if (m === 'newpw') { U.toast('New password saved'); hideGate(); if (!started) start(); return; }
+        if (r && r.access_token) { keep(r); start(); return; }
+        setMode('in'); say('Check your e-mail and click the link to confirm your account.', true);
+      }).catch(function (err) {
+        var t = String(err.message || '');
+        say(/invalid login/i.test(t) ? 'Wrong e-mail or password.'
+          : /not confirmed/i.test(t) ? 'Confirm your e-mail first (check your inbox).'
+          : /registered|exists/i.test(t) ? 'That e-mail already has an account – sign in instead.'
+          : /rate|security purposes|too many/i.test(t) ? 'Too many tries – wait a minute and try again.'
+          : /weak|pwned|leaked/i.test(t) ? 'That password is too easy to guess – choose another.'
+          : /same.*password|different from the old/i.test(t) ? 'Choose a password you have not used here before.'
+          : t || 'Could not reach the server.');
+      }).then(function () { go.disabled = false; });
+    };
+  }
+  function setMode(m) {
+    mode = m; var f = gate.querySelector('form'), M = MODES[m];
+    f.dataset.mode = m;
+    gate.querySelector('.login-sub').textContent = M.sub;
+    f.querySelector('.login-go').textContent = M.go;
+    f.email.hidden = m === 'newpw';
+    f.password.hidden = m === 'reset';
+    f.password.placeholder = m === 'newpw' ? 'New password' : 'Password';
+    f.password.autocomplete = m === 'in' ? 'current-password' : 'new-password';
+    f.password2.hidden = m !== 'newpw';
+    gate.querySelector('.login-ok').hidden = m !== 'up';
+    var show = { reset: m === 'in', up: m === 'in', 'in': m === 'up' || m === 'reset', cancel: m === 'newpw' };
+    gate.querySelectorAll('.login-links [data-to]').forEach(function (b) { b.hidden = !show[b.dataset.to]; });
+  }
+  function showGate(msg, m, good) {
+    if (!gate) build();
+    setMode(m || 'in');
+    say(msg || '', good);
     document.documentElement.classList.add('locked');
     gate.hidden = false;
-    setTimeout(function () { var i = gate.querySelector('input[name=email]'); if (i && !i.value) i.focus(); }, 50);
+    setTimeout(function () { var i = gate.querySelector(mode === 'newpw' ? 'input[name=password]' : 'input[name=email]'); if (i && !i.value) i.focus(); }, 50);
   }
   function say(t, good) { var m = gate && gate.querySelector('.login-msg'); if (m) { m.textContent = t; m.classList.toggle('good', !!good); } }
   function hideGate() { if (gate) gate.hidden = true; document.documentElement.classList.remove('locked'); }
@@ -162,28 +222,61 @@ App.Cloud = (function () {
     U.toast('New here? Restore the backup file from your PC tracker', { label: 'Restore…', fn: function () { var b = $('#progressImport'); if (b) b.click(); } }, 12000);
   }
 
-  /* account line + sign out, in Data & map tools next to the backup buttons */
+  /* ---------- your account, in Data & map tools next to the backup buttons ---------- */
+  function wipeBrowser() {
+    var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && (k.indexOf('gta6tracker.') === 0 || k.indexOf('vimap.cloud.') === 0)) ks.push(k); }
+    ks.forEach(function (k) { localStorage.removeItem(k); });
+    try { indexedDB.deleteDatabase('gta6tracker'); } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+  }
   function acct() {
     var st = $('#backupStatus'); if (!st || $('#cloudAcct')) return;
-    var row = document.createElement('div'); row.id = 'cloudAcct'; row.className = 'cloud-acct';
-    row.innerHTML = '<span class="muted small"></span><button type="button">Sign out</button>';
-    row.querySelector('span').textContent = 'Signed in as ' + (session && session.email || '');
-    row.querySelector('button').onclick = function () {
-      clearTimeout(timer);
-      push().then(function () {
-        if (!confirm('Sign out? Your progress is saved in your account. This browser keeps its copy until you clear it.')) return;
-        api('/auth/v1/logout', { method: 'POST' }).catch(function () {}).then(function () { keep(null); location.reload(); });
-      });
+    var box = document.createElement('div'); box.id = 'cloudAcct'; box.className = 'cloud-acct';
+    box.innerHTML =
+      '<div class="cloud-acct-h"><span class="muted small"></span><button type="button" data-a="out">Sign out</button></div>' +
+      '<div class="cloud-acct-b"><button type="button" data-a="pw">Change password</button><button type="button" data-a="export">Download my data</button>' +
+      '<button type="button" data-a="delete" class="danger">Delete account…</button></div>' +
+      '<p class="muted small cloud-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>';
+    box.querySelector('span').innerHTML = '<b>Your account</b> · ' + U.esc(session && session.email || '');
+    box.onclick = function (e) {
+      var b = e.target.closest('[data-a]'); if (!b) return;
+      var a = b.dataset.a;
+      if (a === 'out') {
+        clearTimeout(timer);
+        push().then(function () {
+          if (!confirm('Sign out? Your progress is saved in your account. This browser keeps its copy until you clear it.')) return;
+          api('/auth/v1/logout', { method: 'POST' }).catch(function () {}).then(function () { keep(null); location.reload(); });
+        });
+      }
+      if (a === 'pw') showGate('', 'newpw');
+      if (a === 'export') {
+        var o = U.backupDump(localStorage);
+        o.account = { email: session && session.email, exportedAt: new Date().toISOString() };
+        U.download('vi-map-my-data-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(o, null, 2));
+      }
+      if (a === 'delete') {
+        var t = prompt('Delete your account for good?\n\nThis removes your saved progress, pictures, PlayStation link and overlay from the server, and clears this browser. It cannot be undone.\n\nType DELETE to confirm.');
+        if (t !== 'DELETE') { if (t != null) U.toast('Not deleted – type DELETE in capitals to confirm'); return; }
+        clearTimeout(timer); b.disabled = true;
+        fn('account', { action: 'delete' }).then(function () {
+          keep(null); wipeBrowser();
+          alert('Your account and its data are deleted.');
+          location.replace(here());
+        }).catch(function (err) { b.disabled = false; alert('Could not delete the account: ' + (err.message || err) + '\nNothing was removed – try again in a minute.'); });
+      }
     };
-    st.parentNode.insertBefore(row, st);
+    st.parentNode.insertBefore(box, st);
   }
 
   /* boot: everything else has loaded by then (this file runs before js/app.js) */
   window.addEventListener('load', function () {
+    if (linkError) { showGate(/expired|invalid/i.test(linkError) ? 'That link has expired or was already used – ask for a new one.' : linkError); return; }
+    if (linkType === 'recovery') { who().catch(function () {}).then(function () { showGate('', 'newpw'); }); return; }
+    if (linkType) { who().then(function () { U.toast('E-mail confirmed – welcome!'); }, function () {}).then(start); return; }
     if (session) fresh().then(start, function () { if (!session) return; start(); });
     else showGate();
   });
-  if (!session) document.documentElement.classList.add('locked');
+  if (!session || linkType === 'recovery') document.documentElement.classList.add('locked');
   /* call a Supabase Edge Function as the signed-in account (PSN sync: supabase/functions/psn) */
   function fn(name, body) {
     if (!session) return Promise.reject(new Error('Sign in first'));
@@ -226,7 +319,8 @@ App.Cloud = (function () {
         .then(function (rows) { return rows && rows[0] ? (liveKey = rows[0].key) : liveUp({}); });
     },
     push: function (summary) { return session ? liveUp({ summary: summary }) : Promise.resolve(); },
-    alert: function (t) { return session ? liveUp({ alert: Object.assign({ at: Date.now() }, t) }) : Promise.reject(new Error('Sign in first')); }
+    alert: function (t) { return session ? liveUp({ alert: Object.assign({ at: Date.now() }, t) }) : Promise.reject(new Error('Sign in first')); },
+    rotate: function () { return session ? liveUp({ key: crypto.randomUUID() }) : Promise.reject(new Error('Sign in first')); }
   };
   return { on: true, fn: fn, files: files, live: live, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; } };
 })();

@@ -135,7 +135,9 @@ App.Images = (function () {
         blobs = b;
         return kv('readwrite', function (s) { s.put(b[0], 'img:' + id); return s.put(b[1], 'thumb:' + id); });
       }).then(function () {
-        Promise.all([upload('img:' + id, blobs[0]), upload('thumb:' + id, blobs[1])]).catch(function () {});
+        Promise.all([upload('img:' + id, blobs[0]), upload('thumb:' + id, blobs[1])]).catch(function (e) {
+          if (cloud && /40[03]/.test(String(e && e.message))) U.toast('Saved in this browser only – your account holds up to 100 pictures', null, 6000);
+        });
         var o = all(); (o[markerId] = o[markerId] || []).unshift({ id: id, blob: true, caption: rec.caption || '',
           imageSource: rec.imageSource || 'Own screenshot', imageAttribution: rec.imageAttribution || '', verificationStatus: rec.verificationStatus || 'verified' });
         U.lsSet(LS, o); emit(markerId);

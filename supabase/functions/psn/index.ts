@@ -6,7 +6,8 @@
 //   sync        -> sync now
 //   connect     -> NPSSO -> Sony access + refresh tokens (the NPSSO itself is not stored), then sync
 //   disconnect  -> forget the tokens and the list
-// Tokens live in public.vi_map_psn (RLS on, no policies: only this function can read them).
+// Tokens live in public.vi_map_psn (RLS on, no policies: only this function can read them),
+// encrypted (AES-GCM, key derived from the service role key) so a database dump alone is useless.
 // Unofficial PSN API (the PlayStation app's own), read-only, your own trophies. May break any time.
 
 const SB = Deno.env.get('SUPABASE_URL')!;
@@ -22,12 +23,41 @@ const SCOPE = 'psn:mobile.v2.core psn:clientapp';
 const GAME = /grand\s*theft\s*auto\s*(vi|6)\b|\bgta\s*(vi|6)\b/i;
 const FRESH_MS = 4.5 * 60000;
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+const MANUAL_MS = 60000;                 // "Sync now" at most once a minute
+const ORIGINS = ['https://fabriciuswav.github.io', 'http://localhost:5173', 'http://localhost:5174', 'http://localhost:5190'];
+let CORS: Record<string, string> = {};
+function setCors(req: Request) {
+  const o = req.headers.get('Origin') || '';
+  CORS = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : ORIGINS[0], 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+           'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Vary': 'Origin' };
+}
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+/* ---------- tokens encrypted at rest ---------- */
+let aesKey: CryptoKey | null = null;
+async function key() {
+  if (!aesKey) {
+    const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vi-map-psn|' + SRK));
+    aesKey = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  }
+  return aesKey;
+}
+const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function seal(t: Tokens | null) {
+  if (!t) return null;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(), new TextEncoder().encode(JSON.stringify(t))));
+  return { v: 1, iv: b64(iv), c: b64(c) };
+}
+async function open(x: any): Promise<Tokens | null> {
+  if (!x) return null;
+  if (!x.v) return x as Tokens;                                   // stored before encryption: re-saved sealed on the next sync
+  try {
+    const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(x.iv) }, await key(), unb64(x.c));
+    return JSON.parse(new TextDecoder().decode(p));
+  } catch { return null; }                                         // key changed: connect again
+}
 
 type Tokens = { access: string; accessExp: number; refresh: string; refreshExp: number };
 type State = { configured: boolean; ok: boolean; error: string; syncing: boolean; syncedAt: number; title: unknown; trophies: unknown[] };
@@ -39,11 +69,11 @@ const db = (path: string, init: RequestInit = {}) =>
 async function load(uid: string): Promise<{ tokens: Tokens | null; state: State }> {
   const r = await db('?select=tokens,state&user_id=eq.' + uid);
   const rows = r.ok ? await r.json() : [];
-  return { tokens: rows[0]?.tokens || null, state: rows[0]?.state || blank() };
+  return { tokens: await open(rows[0]?.tokens), state: rows[0]?.state || blank() };
 }
 async function save(uid: string, tokens: Tokens | null, state: State) {
   await db('?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ user_id: uid, tokens, state: { ...state, syncing: false }, updated_at: new Date().toISOString() }) });
+    body: JSON.stringify({ user_id: uid, tokens: await seal(tokens), state: { ...state, syncing: false }, updated_at: new Date().toISOString() }) });
 }
 
 /* ---------- Sony ---------- */
@@ -120,6 +150,7 @@ async function sync(uid: string, tokens: Tokens, old: State): Promise<State> {
 }
 
 Deno.serve(async (req) => {
+  setCors(req);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
 
@@ -142,6 +173,7 @@ Deno.serve(async (req) => {
         await db('?user_id=eq.' + uid, { method: 'DELETE' });
         return json(blank());
       case 'sync':
+        if (tokens && Date.now() - (state.syncedAt || 0) < MANUAL_MS) return json({ ...state, configured: true });
         return json(tokens ? await sync(uid, tokens, state) : { ...state, configured: false });
       default: // status
         if (tokens && Date.now() - (state.syncedAt || 0) > FRESH_MS) return json(await sync(uid, tokens, state));
