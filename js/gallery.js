@@ -163,11 +163,6 @@ App.Gallery = (function () {
   var R_ARR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m8.6 5 7 7-7 7 1.4 1.4 8.4-8.4L10 3.6z"/></svg>';
   var TRASH = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Z"/></svg>';
 
-  function credit(r) {
-    var a = [r.imageSource, r.imageAttribution].filter(Boolean);
-    if (r.imageAttribution && r.imageSource && r.imageAttribution.indexOf(r.imageSource) >= 0) a = [r.imageAttribution];
-    return a.map(U.esc).join(' · ');
-  }
   function placeholder(el) {
     el.innerHTML = '<div class="gal-empty">' + CAM + '<b>Screenshot not available yet</b><button class="gal-add" data-g="add">+ Add screenshot</button></div>';
   }
@@ -183,7 +178,7 @@ App.Gallery = (function () {
           '<span class="gal-count">' + (state.i + 1) + ' / ' + l.length + '</span>' : '') +
         (r.caption ? '<span class="gal-cap">' + U.esc(r.caption) + '</span>' : '') +
       '</div>' +
-      '<div class="gal-meta"><span>' + (credit(r) || '&nbsp;') + '</span>' +
+      '<div class="gal-meta"><span></span>' +
         (r.mine ? '<button class="gal-del" data-g="del" title="Remove this screenshot">' + TRASH + '</button>' : '') +
         '<button class="gal-add sm" data-g="add" title="Add screenshot">+</button></div>' +
       (l.length > 1 ? '<div class="gal-strip">' + l.map(function (x, k) {
@@ -246,7 +241,7 @@ App.Gallery = (function () {
     lb.querySelector('img').src = r.url;
     lb.querySelector('img').alt = r.caption || state.item.name;
     lb.querySelector('figcaption').innerHTML = '<b>' + U.esc(state.item.name) + (r.caption ? ' – ' + U.esc(r.caption) : '') + '</b>' +
-      '<span>' + (state.lb + 1) + ' / ' + state.list.length + (credit(r) ? ' · ' + credit(r) : '') + '</span>';
+      '<span>' + (state.lb + 1) + ' / ' + state.list.length + '</span>';
     lb.querySelectorAll('.lb-nav').forEach(function (n) { n.hidden = state.list.length < 2; });
   }
   function step(a) {
@@ -264,8 +259,6 @@ App.Gallery = (function () {
         '<label>Upload a picture<input type="file" name="file" accept="image/*"></label>' +
         '<label>…or image URL<input name="url" placeholder="https://…  or  images/my-shot.jpg"></label>' +
         '<label>Caption<input name="caption" maxlength="120" placeholder="e.g. Location overview / Close-up"></label>' +
-        '<div class="grid2"><label>Source<input name="imageSource" placeholder="Own screenshot"></label>' +
-        '<label>Attribution<input name="imageAttribution" placeholder="e.g. captured by me"></label></div>' +
         '<label>Verification<select name="verificationStatus"><option value="verified">Verified (my own gameplay)</option><option value="community">Community</option><option value="unverified">Unverified</option></select></label>' +
         '<p class="form-error" id="imgErr"></p>' +
         '<div class="dlg-actions"><button type="button" data-a="cancel">Cancel</button><button type="submit" class="primary">Add screenshot</button></div></form>';
@@ -274,8 +267,8 @@ App.Gallery = (function () {
       dlg.querySelector('form').addEventListener('submit', function (e) {
         e.preventDefault();
         var f = e.target, file = f.file.files[0], rec = {
-          url: f.url.value.trim(), caption: f.caption.value.trim(), imageSource: f.imageSource.value.trim(),
-          imageAttribution: f.imageAttribution.value.trim(), verificationStatus: f.verificationStatus.value };
+          url: f.url.value.trim(), caption: f.caption.value.trim(), imageSource: '',
+          imageAttribution: '', verificationStatus: f.verificationStatus.value };
         if (!file && !rec.url) { $('#imgErr').textContent = 'Choose a file or enter a URL.'; return; }
         (file ? I.addFile(target.id, file, rec) : I.addUrl(target.id, rec))
           .then(function () { dlg.close(); U.toast('Screenshot added'); })

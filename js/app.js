@@ -369,7 +369,6 @@
     if (keepNote) setNote(it.id, ae.value);
     p.dataset.item = it.id;
     var cat = D.cat(it.category), sub = D.sub(it.subcategory), f = S.isFound(it.id), img = U.safeUrl(it.image, true);
-    var srcUrl = it.source && /^https?:\/\//i.test(it.source.url) ? it.source.url : '';
     var tracked = D.tracked(it.subcategory), sp = D.subProgress(sub.id), req = reqForSub(sub.id), vb = D.verb(sub.id);
     if (req && req.setsOf === sub.id && req.setAny) { var rpv = D.reqProgress(req); sp = { found: rpv.found, mapped: rpv.mapped, total: rpv.mapped }; }   // magazines: titles, not copies
     var ch = App.Challenge ? App.Challenge.split(it.description) : { text: it.description || '', line: '' };
@@ -408,7 +407,6 @@
         (it.hints.length ? '<h3>Hints</h3><ul class="hints">' + it.hints.map(function (h) { return '<li>' + U.esc(h) + '</li>'; }).join('') + '</ul>' : '') +
         '<textarea class="pn-note" id="pNote" rows="1" maxlength="2000" placeholder="Add a note…" aria-label="Your note">' + U.esc(noteOf(it.id)) + '</textarea>' +
         (it.wiki ? '<p class="meta"><a href="' + U.esc(it.wiki) + '" target="_blank" rel="noopener noreferrer">IGN guide for this location ↗</a></p>' : '') +
-        (it.source ? '<p class="meta" title="' + U.esc(it.id) + '">Source: ' + (srcUrl ? '<a href="' + U.esc(srcUrl) + '" target="_blank" rel="noopener noreferrer">' + U.esc(it.source.label || srcUrl) + '</a>' : U.esc(it.source.label)) + '</p>' : '') +
         (it.origin === 'user' ? '<div class="panel-actions"><button id="pEdit">Edit</button><button id="pDelete" class="danger">Delete</button></div>' : '') +
       '</div>';
     $('#pClose').onclick = function () { select(null); };
