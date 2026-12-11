@@ -2,6 +2,7 @@
   "name": "VI Map Tracker",
   "short_name": "VI Map",
   "description": "GTA VI completion map, 100% checklist and Platinum tracker",
+  "id": "./",
   "start_url": "./#map",
   "scope": "./",
   "display": "standalone",

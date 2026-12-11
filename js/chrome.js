@@ -7,13 +7,14 @@
    - One layer button on the map: Detailed · Poster · Area completion
    ========================================================================== */
 App.Settings = (function () {
-  var $ = function (s) { return document.querySelector(s); };
+  var $ = function (s) { return document.querySelector(s); }, U = App.util;
   function ln(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var IC = {
     more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>',
     gear: ln('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>'),
     layers: ln('<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>'),
     obs: ln('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/><circle cx="12" cy="11" r="2" fill="currentColor"/>'),
+    install: ln('<path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5"/><path d="M5 17v2.5h14V17"/>'),
     phone: ln('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
     cmd: ln('<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/>'),
     bolt: ln('<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>'),
@@ -83,6 +84,7 @@ App.Settings = (function () {
       '<button role="menuitem" data-m="quick">' + IC.bolt + '<span>Quick map mode</span><kbd>Q</kbd></button>' +
       '<button role="menuitem" data-m="keys">' + IC.keys + '<span>Keyboard shortcuts</span><kbd>?</kbd></button>' +
       '<hr>' +
+      '<button role="menuitem" data-m="install" hidden>' + IC.install + '<span>Install app</span></button>' +
       '<button role="menuitem" data-m="settings">' + IC.gear + '<span>Settings</span></button>' +
     '</div>';
   head.appendChild(more);
@@ -97,7 +99,23 @@ App.Settings = (function () {
     else if (m === 'quick') { if (App.UI.view() !== 'map') location.hash = '#map'; var q = $('#quickBtn'); if (q) q.click(); }
     else if (m === 'keys') { var k = $('.keys-btn'); if (k) k.click(); }
     else if (m === 'settings') open();
+    else if (m === 'install') install();
   });
+  /* "Install app": the browser's own install (Chrome, Edge, Android); on iPhone/iPad it says how.
+     Hidden when it already runs as an installed app, or the browser cannot install it. */
+  var ib = mp.querySelector('[data-m="install"]');
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function canInstall() { ib.hidden = !!standalone || !(window.__install || ios); }
+  function install() {
+    if (window.__install) {
+      var ev = window.__install; window.__install = null;
+      ev.prompt(); (ev.userChoice || Promise.resolve()).then(canInstall);
+    } else if (ios) U.toast('Tap the Share button, then "Add to Home Screen"', null, 8000);
+  }
+  document.addEventListener('vimap:install', canInstall);
+  window.addEventListener('appinstalled', function () { standalone = true; canInstall(); U.toast('Installed – open VI Map Tracker from your home screen or start menu'); });
+  canInstall();
   document.addEventListener('click', function (e) { if (!mp.hidden && !more.contains(e.target)) setMore(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mp.hidden) setMore(false); });
   /* OBS / Play open from the menu: keep the menu button lit while on those pages */

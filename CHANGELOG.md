@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Install app: in the ⋯ menu on Chrome, Edge and Android (on iPhone it shows how: Share ▸ Add to Home Screen).
+- Offline: keep going – changes are kept and saved the moment you are back online.
+- Phones: "Copy link" on a marker opens the share sheet.
+- Lighter saves: each save asks only when the account last changed and reads the whole save only if another device saved in between.
+- "Reduce motion" in your system settings: the map jumps instead of flying, no animations.
+- Faster first contact with the account (preconnect).
+
 ## 1.1.0 – 2026-12-11
 
 The website version: open it anywhere, no PC server needed.

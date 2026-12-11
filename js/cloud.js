@@ -49,7 +49,7 @@ App.Cloud = (function () {
 
   /* ---------- save / load ---------- */
   /* each saved key remembers when it was last changed here, so two devices merge per key (U.syncMerge) */
-  var STAMPS = 'vimap.cloud.stamps', stamps = {}, lastCloud = null, applying = false, booted = false, watching = false;
+  var STAMPS = 'vimap.cloud.stamps', stamps = {}, lastCloud = null, lastAt = 0, applying = false, booted = false, watching = false;
   var SKIP = /^gta6tracker\.(psn|layer|view)\.v1$/, rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
   try { stamps = JSON.parse(localStorage.getItem(STAMPS)) || {}; } catch (e) {}
   function saveStamps() { try { rawSet.call(localStorage, STAMPS, JSON.stringify(stamps)); } catch (e) {} }
@@ -73,10 +73,18 @@ App.Cloud = (function () {
     return fresh().then(function () { return api('/rest/v1/vi_map_saves?select=data,updated_at&user_id=eq.' + session.uid); })
       .then(function (rows) {
         var b = rows && rows[0] ? rows[0].data : null;
+        lastAt = rows && rows[0] ? Date.parse(rows[0].updated_at) || 0 : 0;
         lastCloud = b && U.isFullBackup(b) ? b : null;
         if (lastCloud && lastCloud.data[PROGRESS]) { try { App.Store.mergeIn(JSON.parse(lastCloud.data[PROGRESS])); } catch (e) {} }   // found items: union
         return lastCloud;
       });
+  }
+  /* before a save: ask only when the account's save last changed (a few bytes); read all of it
+     only if another device saved since this browser last read or wrote it */
+  function peek() {
+    if (!lastCloud || !lastAt) return pull();
+    return fresh().then(function () { return api('/rest/v1/vi_map_saves?select=updated_at&user_id=eq.' + session.uid); })
+      .then(function (rows) { return rows && rows[0] && Date.parse(rows[0].updated_at) === lastAt ? lastCloud : pull(); });
   }
   function merged() { return U.syncMerge({ data: U.backupDump(localStorage).data, stamps: stamps }, lastCloud, PROGRESS); }
   /* write the other device's newer keys into this browser; the page reloads to show them */
@@ -94,7 +102,7 @@ App.Cloud = (function () {
     return true;
   }
   function send(r, keepalive) {
-    var o = { kind: 'vi-map-backup', app: window.GTA_APP_VERSION, savedAt: Date.now(), data: r.data, stamps: r.stamps };
+    var o = { kind: 'vi-map-backup', app: window.GTA_APP_VERSION, savedAt: Date.now(), data: r.data, stamps: r.stamps }, at = new Date().toISOString();
     var body = JSON.stringify([r.data, r.stamps]);
     if (body === lastSent) return Promise.resolve();
     dot('busy');
@@ -102,8 +110,8 @@ App.Cloud = (function () {
     return fresh().then(function () {
       return api('/rest/v1/vi_map_saves?on_conflict=user_id', { method: 'POST', keepalive: keepalive,
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: { user_id: session.uid, data: o, updated_at: new Date().toISOString() } });
-    }).then(function () { lastSent = body; lastCloud = o; status('Saved to your account ' + when(Date.now()), 'ok'); },
+        body: { user_id: session.uid, data: o, updated_at: at } });
+    }).then(function () { lastSent = body; lastCloud = o; lastAt = Date.parse(at); status('Saved to your account ' + when(Date.now()), 'ok'); },
       function () { status('Could not reach the cloud – your progress is still saved in this browser', 'down'); });
   }
   /* save: read the account first (another device may have saved since), merge per key, then write.
@@ -111,7 +119,7 @@ App.Cloud = (function () {
   function push(keepalive) {
     if (!session || !watching) return Promise.resolve();        // never before the account's save is merged in
     if (keepalive) return send(merged(), true);
-    return pull().then(function () {
+    return peek().then(function () {
       var r = merged();
       if (Object.keys(r.toLocal).length) U.toast('Another device changed something', { label: 'Show', fn: function () { pull().catch(function () {}).then(function () { applyCloud(merged()); location.reload(); }); } }, 10000);
       return send(r);
@@ -165,7 +173,18 @@ App.Cloud = (function () {
       setTimeout(function () { if (session && !watching) join(); }, Math.min(60000, 5000 * Math.pow(2, retry++)));
     });
   }
-  window.addEventListener('online', function () { if (session && !watching && started) join(); });
+  /* offline: keep going – everything stays in this browser and is sent the moment the connection is back */
+  window.addEventListener('offline', function () {
+    if (!session) return;
+    status('Offline – your changes are kept and saved when you are back online', 'down');
+    U.toast('You are offline – keep going, your changes are saved when you are back', null, 6000);
+  });
+  window.addEventListener('online', function () {
+    if (!session || !started) return;
+    if (!watching) { join(); return; }
+    lastSent = ''; clearTimeout(timer);
+    push().then(function () { U.toast('Back online – everything is saved'); });
+  });
   /* closing the tab or the browser: send what is not saved yet (keepalive survives the page) */
   window.addEventListener('pagehide', function () { if (session && watching) { clearTimeout(timer); push(true); } });
   document.addEventListener('visibilitychange', function () {

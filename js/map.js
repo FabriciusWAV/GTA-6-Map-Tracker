@@ -34,6 +34,8 @@ App.Map = (function () {
   var CONTENT = L.latLngBounds([-(TILE_RANGES[6][3] + 1) * 4, TILE_RANGES[6][0] * 4], [-TILE_RANGES[6][2] * 4, (TILE_RANGES[6][1] + 1) * 4]);
   var WORLD = L.latLngBounds([-1024, 0], [0, 1024]);
 
+  /* "Reduce motion" in the system settings: jump instead of flying */
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
   function fitOpts(extra) {
     var o = { paddingTopLeft: [pad.left + 20, 20], paddingBottomRight: [pad.right + 20, 20] };
     for (var k in extra) o[k] = extra[k];
@@ -291,7 +293,8 @@ App.Map = (function () {
         var z = Math.max(map.getZoom(), it.approx ? 4 : 5.5);
         /* centre the marker in the part of the map not covered by panels (side panels on desktop, bottom sheet on phones) */
         var pt = map.project(toLL(it.world), z).add([(pad.right - pad.left) / 2, pad.bottom / 2]);
-        map.flyTo(map.unproject(pt, z), z, { duration: 0.7 });
+        if (still && still.matches) map.setView(map.unproject(pt, z), z, { animate: false });
+        else map.flyTo(map.unproject(pt, z), z, { duration: 0.7 });
       }
     }
   }
@@ -300,7 +303,8 @@ App.Map = (function () {
     if (!items.length) return false;
     touched = true;
     var b = L.latLngBounds(items.map(function (i) { return toLL(i.world); }));
-    map.flyToBounds(b, fitOpts({ maxZoom: 5, duration: 0.7 }));
+    if (still && still.matches) map.fitBounds(b, fitOpts({ maxZoom: 5, animate: false }));
+    else map.flyToBounds(b, fitOpts({ maxZoom: 5, duration: 0.7 }));
     return true;
   }
 

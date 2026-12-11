@@ -416,7 +416,11 @@
     if ($('#pFoundNext')) $('#pFoundNext').onclick = function () { foundAndNext(); };
     if ($('#pNext')) $('#pNext').onclick = function () { jumpNext(); };
     if ($('#pCoords')) $('#pCoords').onclick = function () { U.copy(it.world.x + ', ' + it.world.y, 'Copied coordinates'); };
-    if ($('#pLink')) $('#pLink').onclick = function () { U.copy(itemLink(it.id), 'Copied link'); };
+    if ($('#pLink')) $('#pLink').onclick = function () {
+      var url = itemLink(it.id);
+      if (navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches) navigator.share({ title: it.name + ' – VI Map Tracker', url: url }).catch(function () {});   // phones: the share sheet
+      else U.copy(url, 'Copied link');
+    };
     var nt0 = $('#pNote'); if (nt0) { var grow = function () { nt0.style.height = 'auto'; nt0.style.height = nt0.scrollHeight + 'px'; }; nt0.addEventListener('input', grow); setTimeout(grow, 0); }
     var nt = $('#pNote'), ntTimer = null;
     nt.addEventListener('input', function () { clearTimeout(ntTimer); ntTimer = setTimeout(function () { setNote(it.id, nt.value); }, 400); });
