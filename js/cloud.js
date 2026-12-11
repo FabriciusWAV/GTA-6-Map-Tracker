@@ -40,12 +40,29 @@ App.Cloud = (function () {
     session = s && s.access_token ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || (Date.now() / 1000 + (s.expires_in || 3600)), email: s.user && s.user.email || (session && session.email), uid: s.user && s.user.id || (session && session.uid) } : null;
     try { if (session) { localStorage.setItem(LS, JSON.stringify(session)); localStorage.removeItem(GUEST); guest = false; } else localStorage.removeItem(LS); } catch (e) {}
   }
+  /* Supabase hands out a new refresh token on every refresh and refuses the old one. With several tabs open,
+     only one may refresh at a time (Web Locks), and each first looks whether another tab already did it. */
+  function stored() { try { return JSON.parse(localStorage.getItem(LS)); } catch (e) { return null; } }
+  function refresh() {
+    var s = stored();
+    if (s && s.access_token && s.expires_at - Date.now() / 1000 > 90) { session = s; return Promise.resolve(); }   // another tab was first
+    if (!s) { session = null; return Promise.reject(new Error('signed out')); }
+    return api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: { refresh_token: s.refresh_token } })
+      .then(keep, function (e) { if (e.status === 400 || e.status === 401) { keep(null); showGate('Your session expired – sign in again.'); } throw e; });
+  }
   function fresh() {
     if (!session) return Promise.reject(new Error('signed out'));
     if (session.expires_at - Date.now() / 1000 > 90) return Promise.resolve();
-    return api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: { refresh_token: session.refresh_token } })
-      .then(keep, function (e) { if (e.status === 400 || e.status === 401) { keep(null); showGate('Your session expired – sign in again.'); } throw e; });
+    return navigator.locks ? navigator.locks.request('vimap-refresh', refresh) : refresh();
   }
+  /* signing in or out in another tab: follow it here */
+  window.addEventListener('storage', function (e) {
+    if (e.key !== LS) return;
+    var s = stored();
+    if (!s && session) { session = null; clearTimeout(timer); showGate('You signed out in another tab.'); return; }
+    if (s && !session) { location.reload(); return; }
+    if (s) session = s;
+  });
 
   /* ---------- save / load ---------- */
   /* each saved key remembers when it was last changed here, so two devices merge per key (U.syncMerge) */
@@ -329,6 +346,7 @@ App.Cloud = (function () {
     w.querySelector('.login-go').onclick = close;
     w.querySelector('[data-restore]').onclick = function () { close(); var b = $('#progressImport'); if (b) b.click(); };
     w.addEventListener('click', function (e) { if (e.target === w) close(); });
+    w.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     setTimeout(function () { w.querySelector('.login-go').focus(); }, 50);
   }
 

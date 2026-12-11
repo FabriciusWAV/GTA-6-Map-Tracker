@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Several tabs open: they share one sign-in safely (only one renews it at a time), and signing out in one tab signs out the others.
+- Your 100% shows in the browser tab title.
+- Escape closes the welcome card.
 - Install app: in the ⋯ menu on Chrome, Edge and Android (on iPhone it shows how: Share ▸ Add to Home Screen).
 - Offline: keep going – changes are kept and saved the moment you are back online.
 - Phones: "Copy link" on a marker opens the share sheet.

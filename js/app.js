@@ -654,6 +654,7 @@
     $('#overallPill').innerHTML =
       '<a class="ov-item" href="#checklist" title="' + (sh.psn ? 'In-game 100% from PlayStation · site estimate ' + sh.est.toFixed(1) + '%' : 'In-game 100% estimate') + '"><span class="ring-sm" style="--p:' + pc.toFixed(1) + '"></span><b>' + pc.toFixed(sh.psn ? 0 : 1) + '%</b><small>' + (sh.psn ? 'In-game' : '100%') + '</small></a>' +
       '<a class="ov-item" href="#platinum" title="Trophies unlocked"><span class="medal m-platinum ov-medal"></span><b>' + trDone + '/' + tr.length + '</b><small>Trophies</small></a>';
+    document.title = (pc > 0 ? pc.toFixed(sh.psn ? 0 : 1) + '% · ' : '') + 'VI Map Tracker';     // progress shows in the browser tab
   }
   function renderDataErrors() {
     var errs = D.errors();
