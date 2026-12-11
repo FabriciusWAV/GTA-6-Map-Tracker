@@ -4,7 +4,7 @@
 var TILE_CACHE = 'gta6-tiles-v1';
 /* app files: vendor/ (Leaflet, fonts) cache-first; our own code and data network-first,
    so edits show at once but the tracker still opens when the server or net is down */
-var APP_CACHE = 'gta6-app-1.0.0';
+var APP_CACHE = 'gta6-app-1.0.1';
 var MAX_TILES = 6000;   // ~20 MB of cached tiles, oldest evicted first
 
 self.addEventListener('install', function () { self.skipWaiting(); });
@@ -30,11 +30,15 @@ self.addEventListener('fetch', function (e) {
      would cost ~7 MB of cache quota each in Chrome */
   if (e.request.method !== 'GET') return;
   if (!isTile) {
-    if (url.origin !== self.location.origin || url.pathname.indexOf('/api/') === 0 || url.pathname.indexOf('/data/backups/') === 0) return;
-    var vendor = url.pathname.indexOf('/vendor/') === 0;
+    if (url.origin !== self.location.origin || url.pathname.indexOf('/api/') >= 0 || url.pathname.indexOf('/data/backups/') >= 0) return;
+    var vendor = url.pathname.indexOf('/vendor/') >= 0;
     e.respondWith(caches.open(APP_CACHE).then(function (cache) {
+      /* no-cache: always ask the server (a quick "not modified" when nothing changed), so a new
+         version on GitHub Pages shows on the next load instead of after its 10-minute cache */
       function net() {
-        return fetch(e.request).then(function (res) {
+        var req = e.request.mode === 'navigate' ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+                                                : new Request(e.request, { cache: 'no-cache' });
+        return fetch(req).then(function (res) {
           if (res.ok) cache.put(e.request, res.clone());
           return res;
         });
