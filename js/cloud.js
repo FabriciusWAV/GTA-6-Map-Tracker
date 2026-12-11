@@ -17,6 +17,8 @@ App.Cloud = (function () {
   if (!on) return { on: false };
   var LS = 'vimap.cloud.session', PROGRESS = 'gta6tracker.progress.v1';
   var session = null, timer = null, lastSent = '', gate = null;
+  var GUEST = 'vimap.guest', guest = false;            // "Try it first": no account, progress only in this browser
+  try { guest = localStorage.getItem(GUEST) === '1'; } catch (e) {}
   try { session = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
   var $ = function (s) { return document.querySelector(s); };
 
@@ -36,7 +38,7 @@ App.Cloud = (function () {
   }
   function keep(s) {
     session = s && s.access_token ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || (Date.now() / 1000 + (s.expires_in || 3600)), email: s.user && s.user.email || (session && session.email), uid: s.user && s.user.id || (session && session.uid) } : null;
-    try { if (session) localStorage.setItem(LS, JSON.stringify(session)); else localStorage.removeItem(LS); } catch (e) {}
+    try { if (session) { localStorage.setItem(LS, JSON.stringify(session)); localStorage.removeItem(GUEST); guest = false; } else localStorage.removeItem(LS); } catch (e) {}
   }
   function fresh() {
     if (!session) return Promise.reject(new Error('signed out'));
@@ -150,6 +152,7 @@ App.Cloud = (function () {
           '<button type="button" data-to="up">New here? Create an account</button>' +
           '<button type="button" data-to="in">Have an account? Sign in</button>' +
           '<button type="button" data-to="cancel">Cancel</button>' +
+          '<button type="button" data-to="guest" class="login-guest">Try it first – no account needed</button>' +
         '</div>' +
         '<p class="login-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>' +
       '</form>';
@@ -157,7 +160,8 @@ App.Cloud = (function () {
     var f = gate.querySelector('form');
     gate.querySelector('.login-links').onclick = function (e) {
       var b = e.target.closest('[data-to]'); if (!b) return;
-      if (b.dataset.to === 'cancel') { hideGate(); if (!started) start(); return; }
+      if (b.dataset.to === 'cancel') { hideGate(); if (!started && session) start(); return; }
+      if (b.dataset.to === 'guest') { try { localStorage.setItem(GUEST, '1'); } catch (e2) {} hideGate(); guestStart(); return; }
       setMode(b.dataset.to); say('');
     };
     f.onsubmit = function (e) {
@@ -203,7 +207,7 @@ App.Cloud = (function () {
     f.password.autocomplete = m === 'in' ? 'current-password' : 'new-password';
     f.password2.hidden = m !== 'newpw';
     gate.querySelector('.login-ok').hidden = m !== 'up';
-    var show = { reset: m === 'in', up: m === 'in', 'in': m === 'up' || m === 'reset', cancel: m === 'newpw' };
+    var show = { reset: m === 'in', up: m === 'in', 'in': m === 'up' || m === 'reset', cancel: m === 'newpw' || (guest && !session), guest: m === 'in' && !guest && !session };
     gate.querySelectorAll('.login-links [data-to]').forEach(function (b) { b.hidden = !show[b.dataset.to]; });
   }
   function showGate(msg, m, good) {
@@ -217,9 +221,43 @@ App.Cloud = (function () {
   function say(t, good) { var m = gate && gate.querySelector('.login-msg'); if (m) { m.textContent = t; m.classList.toggle('good', !!good); } }
   function hideGate() { if (gate) gate.hidden = true; document.documentElement.classList.remove('locked'); }
 
-  /* first visit with nothing saved: offer to bring the backup file from the local tracker */
+  /* first visit with nothing saved: three short steps, once per browser */
   function welcome() {
-    U.toast('New here? Restore the backup file from your PC tracker', { label: 'Restore…', fn: function () { var b = $('#progressImport'); if (b) b.click(); } }, 12000);
+    try { if (localStorage.getItem('vimap.welcomed')) return; localStorage.setItem('vimap.welcomed', '1'); } catch (e) {}
+    var w = document.createElement('div'); w.className = 'login welcome';
+    w.innerHTML =
+      '<div class="login-card" role="dialog" aria-label="Welcome">' +
+        '<div class="login-brand"><span class="vi">VI</span> Map Tracker</div>' +
+        '<p class="login-sub">Your map to 100% and the Platinum in GTA VI.</p>' +
+        '<ol class="welcome-steps">' +
+          '<li><b>Click a marker</b> on the map and press <b>Found</b> when you have it.</li>' +
+          '<li><b>What\'s missing</b> shows everything left for 100% and the Platinum.</li>' +
+          '<li><b>Ctrl K</b> finds anything – a place, a collectible, a setting.</li>' +
+        '</ol>' +
+        '<button type="button" class="login-go">Start</button>' +
+        '<div class="login-links"><button type="button" data-restore>Have a backup file? Restore it</button></div>' +
+      '</div>';
+    document.body.appendChild(w);
+    var close = function () { w.remove(); };
+    w.querySelector('.login-go').onclick = close;
+    w.querySelector('[data-restore]').onclick = function () { close(); var b = $('#progressImport'); if (b) b.click(); };
+    w.addEventListener('click', function (e) { if (e.target === w) close(); });
+    setTimeout(function () { w.querySelector('.login-go').focus(); }, 50);
+  }
+
+  /* guest: the map works at once, progress stays in this browser; one friendly nudge after a few finds */
+  function guestStart() {
+    guest = true; acct();
+    status('Saved in this browser only', 'down');
+    if (empty(localStorage.getItem(PROGRESS))) welcome();
+    var nudge = function () {
+      try { if (localStorage.getItem('vimap.guest.nudged')) return; } catch (e) { return; }
+      var p = null; try { p = JSON.parse(localStorage.getItem(PROGRESS)); } catch (e) {}
+      if (!p || Object.keys(p.found || {}).length < 3) return;
+      try { localStorage.setItem('vimap.guest.nudged', '1'); } catch (e) {}
+      U.toast('Nice! Make a free account so your progress is safe on every device', { label: 'Create account', fn: function () { showGate('', 'up'); } }, 12000);
+    };
+    App.Store.subscribe(nudge);
   }
 
   /* ---------- your account, in Data & map tools next to the backup buttons ---------- */
@@ -230,8 +268,18 @@ App.Cloud = (function () {
     try { sessionStorage.clear(); } catch (e) {}
   }
   function acct() {
-    var st = $('#backupStatus'); if (!st || $('#cloudAcct')) return;
+    var st = $('#backupStatus'); if (!st) return;
+    var old = $('#cloudAcct'); if (old) old.remove();
     var box = document.createElement('div'); box.id = 'cloudAcct'; box.className = 'cloud-acct';
+    if (!session) {
+      box.innerHTML =
+        '<div class="cloud-acct-h"><span class="muted small"><b>Not signed in</b> · progress is saved in this browser only</span></div>' +
+        '<div class="cloud-acct-b"><button type="button" data-g="up" class="primary">Create free account</button><button type="button" data-g="in">Sign in</button></div>' +
+        '<p class="muted small cloud-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>';
+      box.onclick = function (e) { var b = e.target.closest('[data-g]'); if (b) showGate('', b.dataset.g); };
+      st.parentNode.insertBefore(box, st);
+      return;
+    }
     box.innerHTML =
       '<div class="cloud-acct-h"><span class="muted small"></span><button type="button" data-a="out">Sign out</button></div>' +
       '<div class="cloud-acct-b"><button type="button" data-a="pw">Change password</button><button type="button" data-a="export">Download my data</button>' +
@@ -274,9 +322,10 @@ App.Cloud = (function () {
     if (linkType === 'recovery') { who().catch(function () {}).then(function () { showGate('', 'newpw'); }); return; }
     if (linkType) { who().then(function () { U.toast('E-mail confirmed – welcome!'); }, function () {}).then(start); return; }
     if (session) fresh().then(start, function () { if (!session) return; start(); });
+    else if (guest) guestStart();
     else showGate();
   });
-  if (!session || linkType === 'recovery') document.documentElement.classList.add('locked');
+  if ((!session && !guest) || linkType === 'recovery') document.documentElement.classList.add('locked');
   /* call a Supabase Edge Function as the signed-in account (PSN sync: supabase/functions/psn) */
   function fn(name, body) {
     if (!session) return Promise.reject(new Error('Sign in first'));
@@ -322,5 +371,5 @@ App.Cloud = (function () {
     alert: function (t) { return session ? liveUp({ alert: Object.assign({ at: Date.now() }, t) }) : Promise.reject(new Error('Sign in first')); },
     rotate: function () { return session ? liveUp({ key: crypto.randomUUID() }) : Promise.reject(new Error('Sign in first')); }
   };
-  return { on: true, fn: fn, files: files, live: live, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; } };
+  return { on: true, fn: fn, files: files, live: live, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; }, signIn: function (m) { showGate('', m || 'in'); } };
 })();

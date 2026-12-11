@@ -261,7 +261,7 @@
         var fresh = liveKey !== k; liveKey = k;
         if (fresh) { sync(); reload(); }
         b.className = 'ob-live ok'; b.querySelector('span').textContent = 'Live – updates from your account while the tracker is open';
-      }).catch(function () { b.className = 'ob-live bad'; b.querySelector('span').textContent = 'Not live – sign in first'; });
+      }).catch(function () { b.className = 'ob-live bad'; b.querySelector('span').textContent = App.Cloud.signedIn() ? 'Not live – could not reach your account' : 'Sign in to get your private overlay link'; });
       return;
     }
     fetch('api/progress', { cache: 'no-store' }).then(function (r) {

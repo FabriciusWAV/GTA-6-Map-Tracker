@@ -40,6 +40,11 @@ App.Settings = (function () {
   group('poster', 'Poster image', ['#mapImgBtn', '#mapImgReset']);
   var errs = $('#dataErrors'); if (errs) body.appendChild(errs);
   if (window.GTA_APP_VERSION) { var ver = document.createElement('p'); ver.className = 'st-ver'; ver.textContent = 'VI Map Tracker ' + window.GTA_APP_VERSION; body.appendChild(ver); }
+  if (window.GTA_HOSTED) {
+    var foot = document.createElement('p'); foot.className = 'st-links';
+    foot.innerHTML = '<a href="about.html">About</a> · <a href="https://github.com/FabriciusWAV/GTA-6-Map-Tracker/issues/new" target="_blank" rel="noopener">Send feedback</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a>';
+    body.appendChild(foot);
+  }
   var pb = $('#phoneBtn'); if (pb) pb.textContent = 'Open on your phone…';
   var oldTools = $('#tools'); if (oldTools) oldTools.remove();
 

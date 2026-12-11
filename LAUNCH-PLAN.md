@@ -39,6 +39,10 @@ Det meste af indholdet må i dag kun bruges privat. Det skal løses først, elle
 
 ## Fase C – Klar til mange brugere
 
+> **Status 11-12-2026:** Siden forbliver en GitHub Pages-side (intet eget domæne, ingen tredjeparts-statistik, intet build-trin). Bygget: C.1 velkomst i 3 trin, C.2 "Try it first" uden konto (+ én påmindelse efter 3 fund), C.3 PC-ting er skjult på hjemmesiden. D.1 udgår. D.2 søgemaskiner + delingsbillede (assets/og.jpg), D.3 about.html, D.4 README, E.2 "Send feedback" → GitHub Issues.
+> Udskudt med vilje: C.5 Realtime (polling er fint ved få streamere), C.7 bundling (kræver build-trin), C.8 Sentry/statistik (privatlivspolitikken lover ingen tracking).
+> Kun dig: C.4/C.6 Supabase Pro (ingen pause + daglig backup) · D.4 vælg licens til koden · E.1/E.4 hvornår du deler linket.
+
 | # | Opgave | Hvorfor | Str. |
 |---|---|---|---|
 | C.1 | **Onboarding** for nye: kort 3-trins velkomst i stedet for "Restore the backup file from your PC tracker" | Den besked giver kun mening for dig | M |

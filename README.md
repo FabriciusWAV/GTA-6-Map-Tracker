@@ -4,7 +4,13 @@ An interactive GTA VI completion map: a detailed tile map of Leonida, clickable 
 
 Version **1.0.0** – see [CHANGELOG.md](CHANGELOG.md).
 
-## Getting started
+## Use it online
+
+**https://fabriciuswav.github.io/GTA-6-Map-Tracker/** – nothing to install. Try it without an account (progress stays in that browser), or make a free account and your progress, notes and pictures follow you to every device. See [About](about.html), [Privacy](privacy.html) and [Terms](terms.html). Bugs and ideas: [GitHub Issues](https://github.com/FabriciusWAV/GTA-6-Map-Tracker/issues).
+
+Fan-made and unofficial – not affiliated with Rockstar Games, Take-Two Interactive or Sony.
+
+## Getting started (the PC version)
 
 1. Install [Node.js](https://nodejs.org) once.
 2. Double-click **`Start VI Map Tracker.exe`**. The map opens in your browser.

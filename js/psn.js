@@ -116,6 +116,7 @@ App.PSN = (function () {
     var head = '<div class="psn-head"><span class="psn-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 4.2v15.2l3.4 1.1V7.8c0-.6.3-1 .7-.8.6.2.7.8.7 1.4v5.1c2.1 1 3.8 0 3.8-2.7 0-2.8-1-4-3.9-5-1.1-.4-3.2-1-4.7-1.6Zm4.1 14.1 5.5-2c.6-.2.7-.5.2-.7-.5-.2-1.4-.1-2 .1l-3.7 1.3v-2.1l.2-.1s1.1-.4 2.6-.5c1.5-.2 3.3 0 4.7.6 1.6.5 1.8 1.2 1.4 1.8-.4.5-1.5.9-1.5.9l-7.4 2.7v-2Zm-10.2-.2c-1.7-.5-2-1.5-1.2-2.1.7-.5 1.9-.9 1.9-.9l5-1.8v2l-3.6 1.3c-.6.2-.7.5-.2.7.5.2 1.4.1 2-.1l1.8-.7v1.9l-.4.1c-1.8.3-3.7.2-5.3-.4Z"/></svg></span>' +
       '<div class="psn-t"><b>PlayStation trophy sync</b> <span class="psn-beta" title="Uses an unofficial PlayStation interface – it may stop working">beta</span>';
     if (reachable === false) return '<div class="psn-card off">' + head + '<small>' + (CLOUD ? 'Not reachable right now – it tries again by itself.' : 'Needs the tracker server – start it with <code>node scripts/serve.mjs</code>.') + '</small></div></div></div>';
+    if (CLOUD && !App.Cloud.signedIn()) return '<div class="psn-card setup">' + head + '<small>Sign in to tick off your PlayStation trophies automatically.</small> <button type="button" class="psn-link" data-psn-signin>Sign in or create an account</button></div></div></div>';
     if (!st) return '<div class="psn-card">' + head + '<small>Checking…</small></div></div></div>';
     if (!st.configured) return '<div class="psn-card setup">' + head + '<small>Not connected. Unlocked trophies can be ticked off automatically from your PSN account.</small>' +
       (st.error ? '<small class="psn-err">' + U.esc(st.error) + '</small>' : '') + '</div>' +
@@ -146,6 +147,7 @@ App.PSN = (function () {
 
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-psn-sync]')) { e.preventDefault(); sync(); }
+    if (e.target.closest('[data-psn-signin]')) { e.preventDefault(); App.Cloud.signIn('up'); }
     if (e.target.closest('[data-psn-reset]')) { e.preventDefault(); U.lsSet(LS_MAP, {}); emit(); }
     if (e.target.closest('[data-psn-disconnect]')) { e.preventDefault(); disconnect(); }
   });
