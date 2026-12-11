@@ -54,10 +54,11 @@ App.Cloud = (function () {
       .then(function (rows) { return rows && rows[0] ? rows[0].data : null; });
   }
   function push(keepalive) {
-    if (!session) return Promise.resolve();
+    if (!session || !watching) return Promise.resolve();        // never before the account's save is merged in
     var o = dump(), body = JSON.stringify(o.data);
     if (body === lastSent) return Promise.resolve();
     dot('busy');
+    if (keepalive && body.length > 60000) keepalive = false;           // browsers cap keepalive requests at 64 KB
     return fresh().then(function () {
       return api('/rest/v1/vi_map_saves?on_conflict=user_id', { method: 'POST', keepalive: keepalive,
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -65,7 +66,16 @@ App.Cloud = (function () {
     }).then(function () { lastSent = body; status('Saved to your account ' + when(Date.now()), 'ok'); },
       function () { status('Could not reach the cloud – your progress is still saved in this browser', 'down'); });
   }
-  function schedule() { clearTimeout(timer); timer = setTimeout(push, 1500); }
+  function schedule() { if (!session) return; clearTimeout(timer); timer = setTimeout(push, 1000); }
+  /* every change to the tracker's saved data (progress, notes, own markers, settings, overlays…)
+     is one localStorage write under "gta6tracker." – watch those, so nothing waits for the next tab switch */
+  var watching = false, SKIP = /^gta6tracker.(psn|layer|view).v1$/;
+  (function () {
+    var P = Storage.prototype, set = P.setItem, rem = P.removeItem;
+    function hit(st, k) { if (watching && st === localStorage && typeof k === 'string' && k.indexOf('gta6tracker.') === 0 && !SKIP.test(k)) schedule(); }
+    P.setItem = function (k, v) { var r = set.apply(this, arguments); hit(this, k); return r; };
+    P.removeItem = function (k) { var r = rem.apply(this, arguments); hit(this, k); return r; };
+  })();
   function empty(raw) {
     var p = null; try { p = JSON.parse(raw); } catch (e) {}
     return !p || (!Object.keys(p.found || {}).length && !Object.keys(p.trophies || {}).length && !Object.keys(p.counters || {}).length);
@@ -81,6 +91,11 @@ App.Cloud = (function () {
     if (App.PSN && App.PSN.refresh) App.PSN.refresh();
     if (App.Images && App.Images.syncFiles) setTimeout(App.Images.syncFiles, 2500);
     if (App.Live && App.Live.send) setTimeout(App.Live.send, 1500);            // OBS overlay gets the summary at once
+    return join();
+  }
+  /* fetch the account's save and merge it in; only after that may this browser save over it */
+  var retry = 0;
+  function join() {
     return pull().then(function (b) {
       var local = localStorage.getItem(PROGRESS);
       if (b && U.isFullBackup(b) && empty(local) && !empty(b.data[PROGRESS])) {
@@ -93,13 +108,23 @@ App.Cloud = (function () {
       if (b && U.isFullBackup(b) && b.data[PROGRESS]) {
         try { if (App.Store.mergeIn(JSON.parse(b.data[PROGRESS]))) U.toast('Progress synced from your account'); } catch (e) {}
       }
-      App.Store.subscribe(schedule);
-      if (App.Data) App.Data.subscribe(schedule);
-      if (App.Focus) App.Focus.subscribe(schedule);
+      if (!watching) {
+        watching = true; retry = 0;
+        App.Store.subscribe(schedule);
+        if (App.Data) App.Data.subscribe(schedule);
+        if (App.Focus) App.Focus.subscribe(schedule);
+      }
       if (!b && empty(local)) { status('Signed in – nothing saved yet', 'ok'); welcome(); }
-      return push();
-    }).catch(function (e) { if (session) status('Could not reach the cloud – your progress is still saved in this browser', 'down'); });
+      lastSent = ''; return push();
+    }).catch(function () {
+      if (!session) return;
+      status('Could not reach your account – trying again; your progress is saved in this browser', 'down');
+      setTimeout(function () { if (session && !watching) join(); }, Math.min(60000, 5000 * Math.pow(2, retry++)));
+    });
   }
+  window.addEventListener('online', function () { if (session && !watching && started) join(); });
+  /* closing the tab or the browser: send what is not saved yet (keepalive survives the page) */
+  window.addEventListener('pagehide', function () { if (session && watching) { clearTimeout(timer); push(true); } });
   document.addEventListener('visibilitychange', function () {
     if (!session) return;
     if (document.hidden) { clearTimeout(timer); push(true); return; }
