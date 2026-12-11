@@ -63,5 +63,17 @@
   sInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { var b = sRes.querySelector('button[data-id]'); if (b) b.click(); }
     if (e.key === 'Escape') { sInput.value = ''; sRes.hidden = true; }
+    if (e.key === 'ArrowDown' && !sRes.hidden) { var f = sRes.querySelector('button[data-id]'); if (f) { e.preventDefault(); f.focus(); } }
+  });
+  /* ↑ ↓ move through the results, Enter opens one, Esc goes back to the search box */
+  sRes.addEventListener('keydown', function (e) {
+    var bs = [].slice.call(sRes.querySelectorAll('button[data-id]')), i = bs.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      var n = i + (e.key === 'ArrowDown' ? 1 : -1);
+      if (n < 0) sInput.focus(); else if (bs[n]) bs[n].focus();
+    }
+    if (e.key === 'Escape') { e.preventDefault(); sInput.focus(); }
   });
 })();

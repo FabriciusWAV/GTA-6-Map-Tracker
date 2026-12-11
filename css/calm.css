@@ -378,3 +378,4 @@ html.hosted #backupRestore, html.hosted #phoneBtn { display: none !important; }
 /* no screenshot: one slim row instead of a big empty frame, so Found and the description sit higher */
 .gal-empty { aspect-ratio: auto; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 12px 14px; }
 .gal-empty svg { width: 18px; height: 18px; }
+.search-results button:focus-visible, .search-results button:focus { background: rgba(255, 255, 255, .08); outline: none; box-shadow: inset 3px 0 0 var(--accent); }

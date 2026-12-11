@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Map search: ↑ ↓ move through the results, Enter opens one, Esc goes back to the search box.
 - Marker panel: no screenshot is now one slim row instead of a big empty frame, so Found, the description and your note sit higher.
 - Screen readers: map markers and clusters say what they are ("Brian's Lockup – Fences & Contacts, done", "12 Stunts, 3 done").
 - One name everywhere: the header says VI Map Tracker (was Leonida Map); new share picture.
