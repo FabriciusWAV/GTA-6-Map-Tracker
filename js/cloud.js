@@ -190,6 +190,15 @@ App.Cloud = (function () {
       setTimeout(function () { if (session && !watching) join(); }, Math.min(60000, 5000 * Math.pow(2, retry++)));
     });
   }
+  /* Ctrl/Cmd + S: save to the account right now, instead of the browser's "Save page" dialog */
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || String(e.key).toLowerCase() !== 's') return;
+    e.preventDefault();
+    if (!session) { U.toast('Saved in this browser – make a free account to keep it safe everywhere', { label: 'Create account', fn: function () { showGate('', 'up'); } }, 8000); return; }
+    if (!watching) { U.toast('Still connecting to your account – your progress is safe in this browser'); return; }
+    clearTimeout(timer);
+    push().then(function () { if ($('#bkDot') && $('#bkDot').dataset.state === 'ok') U.toast('Saved to your account'); });
+  });
   /* offline: keep going – everything stays in this browser and is sent the moment the connection is back */
   window.addEventListener('offline', function () {
     if (!session) return;

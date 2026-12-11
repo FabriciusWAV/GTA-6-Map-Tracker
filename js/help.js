@@ -23,6 +23,7 @@
       ['Ctrl + K', 'Command palette: pages, types, areas, actions, markers'],
       ['/', 'Search (map, checklist and Platinum pages)'],
       ['Alt + 1 – 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS · Play'],
+      window.GTA_HOSTED ? ['Ctrl + S', 'Save to your account now'] : null,
       ['?', 'This list']
     ]],
     window.GTA_HOSTED ? null : ['In any program (Start exe running)', [
@@ -43,7 +44,7 @@
   var dlg = document.createElement('dialog');
   dlg.className = 'editor keys-dlg'; dlg.id = 'keysDialog';
   dlg.innerHTML = '<div class="keys-in"><h2>Keyboard shortcuts</h2>' + GROUPS.filter(Boolean).map(function (g) {
-    return '<h3>' + g[0] + '</h3><dl>' + g[1].map(function (k) {
+    return '<h3>' + g[0] + '</h3><dl>' + g[1].filter(Boolean).map(function (k) {
       return '<dt>' + k[0].split(' ').map(function (p) { return /^[+–·]$/.test(p) ? p : '<kbd>' + p + '</kbd>'; }).join(' ') + '</dt><dd>' + k[1] + '</dd>';
     }).join('') + '</dl>';
   }).join('') + '<p class="muted small">Map shortcuts work on the Map tab; none work while you type in a field. Links like <code>#map/&lt;marker-id&gt;</code> open that marker.</p>' +

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Ctrl + S (Cmd + S) saves to your account at once instead of opening the browser's "Save page".
+- The OBS overlay asks less often when nothing changes (2.5 s → 6 s after a quiet minute, 15 s while the tracker is closed).
+- A friendly "off the map" page for old or mistyped links.
+- Server: size limits on saves and the overlay, so one account cannot fill the database.
 - Several tabs open: they share one sign-in safely (only one renews it at a time), and signing out in one tab signs out the others.
 - Your 100% shows in the browser tab title.
 - Escape closes the welcome card.

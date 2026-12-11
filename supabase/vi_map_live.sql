@@ -20,3 +20,6 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.vi_map_overlay(uuid) from public;
 grant execute on function public.vi_map_overlay(uuid) to anon, authenticated;
+
+-- size caps (applied 2026-12-11)
+alter table public.vi_map_live add constraint vi_map_live_size check (octet_length(coalesce(summary::text, '')) < 300000 and octet_length(coalesce(alert::text, '')) < 20000);

@@ -385,13 +385,16 @@
     popup(d); last = d; first = false;
   }
 
-  /* website version: overlay.html?key=… reads your account (supabase/vi_map_live.sql) every 2.5 s */
-  var KEY = q.get('key'), CL = (window.GTA_CONFIG || {}).cloud || {}, lastAlert = null;
+  /* website version: overlay.html?key=… reads your account (supabase/vi_map_live.sql): every 2.5 s while
+     things change, every 6 s after a quiet minute, every 15 s while the tracker is closed */
+  var KEY = q.get('key'), CL = (window.GTA_CONFIG || {}).cloud || {}, lastAlert = null, lastRaw = '', quiet = 0;
   function pollCloud() {
     fetch(CL.url + '/rest/v1/rpc/vi_map_overlay', { method: 'POST', cache: 'no-store',
       headers: { apikey: CL.key, Authorization: 'Bearer ' + CL.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ k: KEY }) })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (d) {
+      .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .then(function (raw) {
+        quiet = raw === lastRaw ? quiet + 1 : 0; lastRaw = raw;
+        var d = raw ? JSON.parse(raw) : null;
         document.body.classList.toggle('offline', !d || !d.summary);
         if (!d) return;
         var a = d.alert, ak = a ? (a.key || '') + '|' + a.at : null;
@@ -399,8 +402,8 @@
         lastAlert = ak || '';
         if (d.summary) update(d.summary);
       })
-      .catch(function () { document.body.classList.add('offline'); })
-      .then(function () { setTimeout(pollCloud, 2500); });
+      .catch(function () { document.body.classList.add('offline'); quiet = 99; })
+      .then(function () { setTimeout(pollCloud, document.body.classList.contains('offline') ? 15000 : quiet > 24 ? 6000 : 2500); });
   }
   function connect() {
     if (KEY && CL.url && CL.key) return pollCloud();
