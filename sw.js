@@ -4,7 +4,7 @@
 var TILE_CACHE = 'gta6-tiles-v1';
 /* app files: vendor/ (Leaflet, fonts) cache-first; our own code and data network-first,
    so edits show at once but the tracker still opens when the server or net is down */
-var APP_CACHE = 'gta6-app-1.1.5';
+var APP_CACHE = 'gta6-app-1.1.6';
 var MAX_TILES = 6000;   // ~20 MB of cached tiles, oldest evicted first
 
 self.addEventListener('install', function () { self.skipWaiting(); });

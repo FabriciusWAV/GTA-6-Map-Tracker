@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- One name everywhere: the header says VI Map Tracker (was Leonida Map); new share picture.
 - Sign-in: "Show" lets you see the password you type.
 - Your account: Change e-mail (confirm from both the old and the new inbox).
 - Marker descriptions keep their paragraphs, lists and italics (about a third of them ran together on one line).
