@@ -12,6 +12,13 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["scripts/serve.mjs", "5173"],
       "port": 5173
+    },
+    {
+      "name": "pages-static",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/magnu/AppData/Local/Temp/claude/s/657340920216/scratchpad/static.mjs", ".", "5190"],
+      "port": 5190,
+      "url": "http://localhost:5190"
     }
   ]
 }

@@ -11,7 +11,7 @@ App.PSN = (function () {
   var U = App.util, D = App.Data;
   var LS_CACHE = 'gta6tracker.psn.v1', LS_MAP = 'gta6tracker.psnMap.v1';
   var st = U.lsGet(LS_CACHE, null), reachable = null, subs = new Set(), byLocal = {}, byReq = {}, inGame = null, busy = false;
-  if (location.protocol.indexOf('http') !== 0) reachable = false;
+  if (location.protocol.indexOf('http') !== 0 || window.GTA_HOSTED) reachable = false;
 
   function norm(s) { return String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
   function manual() { var m = U.lsGet(LS_MAP, {}); return m && typeof m === 'object' ? m : {}; }
@@ -52,7 +52,7 @@ App.PSN = (function () {
     emit();
   }
   function fetchStatus() {
-    if (reachable === false && location.protocol.indexOf('http') !== 0) return;
+    if (reachable === false && (location.protocol.indexOf('http') !== 0 || window.GTA_HOSTED)) return;
     fetch('api/psn/status', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (s) { reachable = true; set(s); if (s.syncing) setTimeout(fetchStatus, 2000); })
       .catch(function () { reachable = false; emit(); });

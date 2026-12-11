@@ -6,7 +6,7 @@
    ========================================================================== */
 (function () {
   var D = App.Data, S = App.Store;
-  if (location.protocol.indexOf('http') !== 0) return;
+  if (location.protocol.indexOf('http') !== 0 || window.GTA_HOSTED) return;
   var timer = null, disabled = false;
 
   function reqFor(subId) {

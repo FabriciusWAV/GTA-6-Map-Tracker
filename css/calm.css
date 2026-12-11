@@ -307,3 +307,27 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: blur(3px); }
 @media (max-width: 819.98px) {
   .sidebar:not(.sb-ready) { transform: translateX(calc(-100% - 20px)); opacity: 0; pointer-events: none; transition: none; }
 }
+
+/* ---------- login (hosted version, js/cloud.js) ---------- */
+html.locked body > *:not(.login):not(.toast) { visibility: hidden; }
+.login { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(1200px 600px at 50% -10%, rgba(208, 87, 127, .16), transparent 60%), var(--bg); }
+.login[hidden] { display: none; }
+.login-card { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; padding: 32px 28px 24px;
+  background: var(--glass-strong); border: 1px solid var(--hair2); border-radius: var(--r-lg); box-shadow: var(--shadow);
+  backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
+.login-brand { font-weight: 600; font-size: 20px; letter-spacing: -.01em; text-align: center; }
+.login-brand .vi { font-family: var(--cond); font-size: 26px; color: var(--accent); margin-right: 2px; }
+.login-sub { color: var(--muted); text-align: center; margin: 0 0 10px; font-size: 13px; }
+.login input { height: 40px; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--hair2); background: rgba(255, 255, 255, .04);
+  color: var(--text); font: inherit; font-size: 14px; outline: none; }
+.login input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(208, 87, 127, .2); }
+.login-msg { min-height: 18px; margin: 0; font-size: 12.5px; color: var(--danger); }
+.login-msg.good { color: var(--ok); }
+.login-go { height: 40px; border: 0; border-radius: var(--radius); background: var(--accent); color: #fff; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.login-go:disabled { opacity: .6; cursor: wait; }
+.login-switch { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; padding: 6px; }
+.login-switch:hover { color: var(--text); }
+.cloud-acct { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* server-only tools are hidden on the hosted version */
+html.hosted #backupRestore, html.hosted #phoneBtn { display: none !important; }

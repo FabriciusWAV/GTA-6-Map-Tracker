@@ -11,7 +11,7 @@
    ========================================================================== */
 (function () {
   var U = App.util, S = App.Store, D = App.Data;
-  if (location.protocol.indexOf('http') !== 0) return;
+  if (location.protocol.indexOf('http') !== 0 || window.GTA_HOSTED) return;
   var KEYS = { progress: 'gta6tracker.progress.v1', focus: 'gta6tracker.focus.v1', userMarkers: 'gta6tracker.userMarkers.v1', images: 'gta6tracker.images.v1',
     quick: 'gta6tracker.quick.v1', filters: 'gta6tracker.filters.v1', notes: 'gta6tracker.notes.v1', activity: 'gta6tracker.activity.v1', missing: 'gta6tracker.missing.v1', clFilter: 'gta6tracker.clFilter.v1', notify: 'gta6tracker.notify.v1', play: 'gta6tracker.play.v1', presets: 'gta6tracker.presets.v1', goal: 'gta6tracker.goal.v1', here: 'gta6tracker.here.v1',
     overlays: 'gta6tracker.overlays.v1', psnMap: 'gta6tracker.psnMap.v1', overlayMaker: 'gta6tracker.overlayMaker.v1' };

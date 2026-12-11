@@ -8,7 +8,7 @@
    ========================================================================== */
 (function () {
   var U = App.util, S = App.Store;
-  if (location.protocol.indexOf('http') !== 0) return;
+  if (location.protocol.indexOf('http') !== 0 || window.GTA_HOSTED) return;
   var LS_N = 'gta6tracker.notify.v1';
   var nset = Object.assign({ sound: true, desktop: false }, U.lsGet(LS_N, {}));
   var $ = function (s) { return document.querySelector(s); };

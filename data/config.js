@@ -1,6 +1,11 @@
 /* App version – keep in step with package.json (tests/version.test.mjs checks). Shown in Settings, written into backups. */
 window.GTA_APP_VERSION = '1.0.0';
 
+/* Hosted (GitHub Pages): no local server, so backup / PSN / overlay / phone sync are off and
+   the login + cloud save (js/cloud.js) takes over. localStorage 'vimap.hosted' = '1' fakes it for testing. */
+window.GTA_HOSTED = /\.github\.io$/i.test(location.hostname) || (function () { try { return localStorage.getItem('vimap.hosted') === '1'; } catch (e) { return false; } })();
+if (window.GTA_HOSTED) document.documentElement.classList.add('hosted');
+
 /* ==========================================================================
    MAP + TAXONOMY CONFIG
    --------------------------------------------------------------------------
@@ -17,6 +22,12 @@ window.GTA_APP_VERSION = '1.0.0';
    (see data/completion.js for the targets and weights).
    ========================================================================== */
 window.GTA_CONFIG = {
+  /* Login + cloud save for the hosted version (js/cloud.js). Supabase project URL + publishable key:
+     the key is meant to be public, Row Level Security keeps every account to its own save. */
+  cloud: {
+    url: 'https://groekwgdjbrichfvbgth.supabase.co',
+    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdyb2Vrd2dkamJyaWNoZnZiZ3RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NDEzNDksImV4cCI6MjExMjUxNzM0OX0.djYP3usAO1zwQdzrDEEWYlp3uytMe8irhHUaaykkEpA'
+  },
   map: {
     /* Detailed base map: GTADB "day" tiles, self-hosted (run: node scripts/sync-tiles.mjs).
        Z0–Z6, 256 px, game coordinates. Licence: CC BY 4.0 – attribution is shown on the map. */

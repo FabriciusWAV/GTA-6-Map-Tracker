@@ -67,7 +67,7 @@ App.Images = (function () {
   }
 
   /* ---- server copy of uploaded files (data/backups/images, needs scripts/serve.mjs) ---- */
-  var srv = location.protocol.indexOf('http') === 0;
+  var srv = location.protocol.indexOf('http') === 0 && !window.GTA_HOSTED;
   function fname(key) { return key.replace(':', '_') + '.jpg'; }
   function upload(key, blob) {
     if (!srv || !blob) return Promise.resolve();
