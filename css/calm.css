@@ -435,3 +435,13 @@ html.hosted #backupRestore, html.hosted #phoneBtn { display: none !important; }
 .jump a { background: rgba(255, 255, 255, .05); }
 .cl-search { background: rgba(255, 255, 255, .06) !important; }
 .cl-search:focus { box-shadow: 0 0 0 1.5px rgba(208, 87, 127, .55); outline: none; }
+
+/* ---------- place names on the map ---------- */
+.map-name { pointer-events: none; }
+.map-name span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 12px rgba(0, 0, 0, .45); transition: opacity .2s; }
+.mn-region span { font: 700 clamp(15px, 1.5vw, 21px)/1 var(--font); letter-spacing: -.01em; }
+.mn-area span { font: 600 11px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .85); }
+.mn-region, .mn-area { display: none; }
+.map-calm .mn-region, .map-mid .mn-area { display: block; }
+@media (max-width: 600px) { .mn-region span { font-size: 17px; } .mn-area span { font-size: 10px; } }

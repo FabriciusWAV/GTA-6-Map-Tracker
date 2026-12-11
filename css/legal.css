@@ -1,6 +1,6 @@
 /* Privacy Policy + Terms (privacy.html, terms.html) – same calm dark look as the tracker */
 :root { --bg: #0d0f12; --text: #e8eaee; --muted: #878c96; --line: rgba(255, 255, 255, .08); --accent: #d0577f;
-  --font: 'Inter', 'Segoe UI', system-ui, sans-serif; --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+  --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 var(--font); -webkit-font-smoothing: antialiased; }
 main { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; }

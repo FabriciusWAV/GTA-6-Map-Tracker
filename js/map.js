@@ -178,6 +178,22 @@ App.Map = (function () {
   }
 
   var CALM_ZOOM = 1.5;
+  /* Place names on the map, like a real map app: the big regions when zoomed out,
+     the neighbourhoods (data/areas.js) in between, nothing up close where the markers need the room. */
+  var REGIONS = { 'Vice City': [0.680, 0.505], 'Port Gellhorn': [0.255, 0.380], 'Ambrosia': [0.585, 0.345],
+    'Mount Kalaga': [0.496, 0.226], 'Grassrivers': [0.452, 0.662], 'Leonida Keys': [0.430, 0.850] };
+  function placeNames() {
+    var P = cfg.map.poster && cfg.map.poster.world; if (!P || !window.GTA_AREAS) return;
+    map.createPane('names'); map.getPane('names').style.zIndex = 450; map.getPane('names').style.pointerEvents = 'none';
+    var at = function (a) { return toLL({ x: P.minX + a[0] * (P.maxX - P.minX), y: P.maxY - a[1] * (P.maxY - P.minY) }); };
+    var put = function (name, a, cls) {
+      L.marker(at(a), { pane: 'names', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'map-name ' + cls, html: '<span>' + U.esc(name) + '</span>', iconSize: [0, 0] }) }).addTo(map);
+    };
+    Object.keys(REGIONS).forEach(function (n) { put(n, REGIONS[n], 'mn-region'); });
+    Object.keys(window.GTA_AREAS).forEach(function (n) { if (!REGIONS[n] && n !== 'Mount Kalaga National Park') put(n, window.GTA_AREAS[n], 'mn-area'); });
+  }
+
   var HOVER = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
   function init(el, h) {
     handlers = h || {};
@@ -207,8 +223,9 @@ App.Map = (function () {
     });
     map.addLayer(cluster);
     /* zoomed out the map stays calm: clusters are small quiet dots, numbers and rings come back as you zoom in */
-    var calmZ = function () { el.classList.toggle('map-calm', map.getZoom() < CALM_ZOOM); };
+    var calmZ = function () { var z = map.getZoom(); el.classList.toggle('map-calm', z < CALM_ZOOM); el.classList.toggle('map-mid', z >= CALM_ZOOM && z < 3.5); };
     map.on('zoomend', calmZ); calmZ();
+    placeNames();
     if (HOVER) {
       cluster.on('clustermouseover', function (e) {
         e.layer.unbindTooltip().bindTooltip(clusterTip(e.layer), { direction: 'top', offset: [0, -16], className: 'cl-tip', opacity: 1 }).openTooltip();

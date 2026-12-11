@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Place names on the map: the big regions when zoomed out, the neighbourhoods as you zoom in, none up close.
+- Mac and iPhone use Apple's own system font.
 - Calmer map when zoomed out: clusters are small quiet dots; numbers, rings and ticks come back as you zoom in.
 - Map index: types are chips instead of rows. Click to show or hide; right-click (or long-press) to find one on the map.
 - Fewer lines everywhere: cards, buttons and fields are separated by tone and space instead of borders.

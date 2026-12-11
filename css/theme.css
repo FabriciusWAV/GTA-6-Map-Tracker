@@ -10,7 +10,7 @@
   --grad: linear-gradient(90deg, #d0577f, #c9934b);
   --panel-bg: rgba(16, 18, 22, .94);
   --sb: 318px; --panel: 316px; --radius: 8px;
-  --font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
   --cond: 'Barlow Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
 }
 html, body { font-family: var(--font); font-size: 13.5px; background: var(--bg); }
