@@ -169,7 +169,7 @@
           .sort(function (a, b) { return (a.m - b.m) || (a.i - b.i); }).map(function (x) {
           var s = x.s, p = D.subProgress(s.id), on = F.subs.has(s.id);
           return '<li class="mi-row' + (on ? '' : ' off') + (x.m ? ' met' : '') + (p.total && p.found === p.total && s.track !== false ? ' done' : '') + '" data-act="sub" data-sub="' + s.id + '" role="button" tabindex="0" aria-pressed="' + on + '"' +
-            (x.m ? ' title="Done for 100%' + (p.found < p.mapped ? ' – ' + (p.mapped - p.found) + ' more on the map, not needed' : '') + '"' : '') + '>' +
+            ' title="' + (x.m ? 'Done for 100%' + (p.found < p.mapped ? ' – ' + (p.mapped - p.found) + ' more on the map, not needed' : '') + ' · ' : '') + (on ? 'Hide' : 'Show') + (p.mapped ? ' · Right-click: find on map' : '') + '">' +
             I.tile(subLook(s)) +
             '<span class="mi-name">' + U.esc(s.name) + '</span>' +
             countHtml(s, p) +
@@ -269,6 +269,11 @@
   }
   $('#catTree').addEventListener('click', function (e) {
     var t = e.target.closest('[data-act]'); if (t) { e.stopPropagation(); t._solo = e.altKey; treeAct(t); t._solo = false; }
+  });
+  /* right-click or long-press a type: find it on the map */
+  $('#catTree').addEventListener('contextmenu', function (e) {
+    var r = e.target.closest('.mi-row'), loc = r && r.querySelector('.mi-loc'); if (!loc) return;
+    e.preventDefault(); treeAct(loc);
   });
   $('#catTree').addEventListener('keydown', function (e) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-act]')) { e.preventDefault(); treeAct(e.target); }

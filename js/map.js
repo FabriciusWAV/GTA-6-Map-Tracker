@@ -177,6 +177,7 @@ App.Map = (function () {
     return '<span class="sr">' + U.esc(n + ' ' + (sub ? sub.name : 'places') + ', ' + found + ' done – open to zoom in') + '</span>';
   }
 
+  var CALM_ZOOM = 1.5;
   var HOVER = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
   function init(el, h) {
     handlers = h || {};
@@ -205,6 +206,9 @@ App.Map = (function () {
       spiderfyOnMaxZoom: true, chunkedLoading: true, iconCreateFunction: clusterIcon
     });
     map.addLayer(cluster);
+    /* zoomed out the map stays calm: clusters are small quiet dots, numbers and rings come back as you zoom in */
+    var calmZ = function () { el.classList.toggle('map-calm', map.getZoom() < CALM_ZOOM); };
+    map.on('zoomend', calmZ); calmZ();
     if (HOVER) {
       cluster.on('clustermouseover', function (e) {
         e.layer.unbindTooltip().bindTooltip(clusterTip(e.layer), { direction: 'top', offset: [0, -16], className: 'cl-tip', opacity: 1 }).openTooltip();

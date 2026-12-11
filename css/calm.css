@@ -379,3 +379,59 @@ html.hosted #backupRestore, html.hosted #phoneBtn { display: none !important; }
 .gal-empty { aspect-ratio: auto; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 12px 14px; }
 .gal-empty svg { width: 18px; height: 18px; }
 .search-results button:focus-visible, .search-results button:focus { background: rgba(255, 255, 255, .08); outline: none; box-shadow: inset 3px 0 0 var(--accent); }
+
+/* ---------- A: calm map when zoomed out ---------- */
+.map-calm .cl { transform: scale(.6); transition: transform .18s; }
+.map-calm .cl > b, .map-calm .cl .cl-n, .map-calm .cl i, .map-calm .cl .cl-ok { display: none; }
+.map-calm .cl:not(.cl-one) { background: rgba(255, 255, 255, .85); border: 0; box-shadow: 0 0 0 3px rgba(12, 14, 18, .55), 0 1px 4px rgba(0, 0, 0, .5); transform: scale(.36); }
+.map-calm .cl.all { opacity: .35; }
+.map-calm .leaflet-marker-icon:hover .cl { transform: scale(.8); }
+.map-calm .leaflet-marker-icon:hover .cl:not(.cl-one) { transform: scale(.5); }
+.map-calm .mk:not(.sel):not(:hover) { transform: scale(.72); }
+.map-calm .mk:not(.sel) .mk-check { display: none; }
+
+/* ---------- C: sidebar types as chips ---------- */
+.mi-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 12px; margin: 0; }
+.mi-row { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; position: relative;
+  padding: 4px 10px 4px 4px; border-radius: 999px; background: rgba(255, 255, 255, .07); }
+.mi-row:hover { background: rgba(255, 255, 255, .11); }
+.mi-row .mi-name { font-size: 12.5px; }
+.mi-row .mi-cnt { font-size: 11px; color: var(--muted); }
+.mi-row .mi-cnt b { color: var(--muted); font-weight: 500; }
+.mi-row .mi-cnt.done, .mi-row .mi-cnt.done b { color: var(--ok); }
+.mi-row > .mi-eye, .mi-row > .mi-loc-sp { display: none; }
+.mi-row .blip { width: 20px; height: 20px; border-radius: 999px; }
+.mi-row.off { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); }
+.mi-row.off .blip { filter: grayscale(1); opacity: .4; }
+.mi-row:focus-visible { outline: 1.5px solid var(--line2); outline-offset: 1px; }
+/* find-on-map: a small badge in the corner, only while you point at the chip (right-click / long-press also works) */
+.mi-row > .mi-loc { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; z-index: 1;
+  background: var(--bg3); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; }
+.mi-row > .mi-loc svg { width: 12px; height: 12px; }
+.mi-row:hover > .mi-loc, .mi-row > .mi-loc:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .mi-row > .mi-loc { display: none; } }
+.mi-kinds, .mi-sets { flex-basis: 100%; padding-left: 12px !important; }
+.mi-row .mi-none { display: none; }
+
+/* ---------- B: fewer lines – surfaces are separated by tone and space, not borders ---------- */
+.sb-nav, .all-markers, .mi-grp, .gal, .sb-block, .pn-head, .av[open] > summary, .rt-list { border-top: 0 !important; border-bottom: 0 !important; }
+.mi-grp { padding-bottom: 2px; }
+.card { border-top: 0 !important; }
+.stat, .card, .req, .cl-sub, .trophy, .cmp-head, .recent li, .ms-row, .act-box, .pg-wrap, .wins li,
+.ms-group, .ob-sec, .ob-card, .av, .sess, .pv-card, .act-list, .ob-catlist, .psn-card {
+  border-color: transparent !important; }
+.stat, .card, .req, .cl-sub, .trophy, .ms-group, .pv-card, .act-list { background: rgba(255, 255, 255, .04) !important; }
+/* buttons: a soft fill instead of an outline */
+.gal-add, .gal-del, .ob-btn, .rt-b, .av-follow, .av-all-btn, .av-more, .sess-new, .act-undo, .box-btns button, .btn-found, .rt-sz select, .pn-mini button {
+  border-color: transparent !important; background-color: rgba(255, 255, 255, .07); }
+.gal-add:hover, .gal-del:hover, .ob-btn:hover, .rt-b:hover, .av-follow:hover, .av-all-btn:hover, .av-more:hover, .sess-new:hover, .act-undo:hover, .box-btns button:hover {
+  background-color: rgba(255, 255, 255, .12); }
+.seg, .ob-seg { border-color: transparent !important; background: rgba(0, 0, 0, .25); }
+/* fields: a fill, and a ring only while you type in them */
+.sb-search input, .clf-bar input[type=search], .pn-note, .ob-catq, #obCatQ {
+  border-color: transparent !important; background: rgba(255, 255, 255, .06) !important; }
+.sb-search input:focus, .clf-bar input[type=search]:focus, .pn-note:focus { box-shadow: 0 0 0 1.5px rgba(208, 87, 127, .55); outline: none; }
+.jump a, .cl-search, .req-step, .req.done, li.done, .pg-chart, .pg-side > * { border-color: transparent !important; }
+.jump a { background: rgba(255, 255, 255, .05); }
+.cl-search { background: rgba(255, 255, 255, .06) !important; }
+.cl-search:focus { box-shadow: 0 0 0 1.5px rgba(208, 87, 127, .55); outline: none; }

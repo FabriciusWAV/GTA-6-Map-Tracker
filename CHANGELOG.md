@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Calmer map when zoomed out: clusters are small quiet dots; numbers, rings and ticks come back as you zoom in.
+- Map index: types are chips instead of rows. Click to show or hide; right-click (or long-press) to find one on the map.
+- Fewer lines everywhere: cards, buttons and fields are separated by tone and space instead of borders.
 - Map search: ↑ ↓ move through the results, Enter opens one, Esc goes back to the search box.
 - Marker panel: no screenshot is now one slim row instead of a big empty frame, so Found, the description and your note sit higher.
 - Screen readers: map markers and clusters say what they are ("Brian's Lockup – Fences & Contacts, done", "12 Stunts, 3 done").
