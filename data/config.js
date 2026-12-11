@@ -26,8 +26,8 @@ window.GTA_CONFIG = {
      the key is meant to be public, Row Level Security keeps every account to its own save. */
   /* Shown on privacy.html and terms.html: who runs the site and how to reach them (GDPR). */
   legal: {
-    owner: '',          // your name
-    contact: '',        // an e-mail address people can write to about their data
+    owner: '',          // your name (empty: "the developer of VI Map Tracker")
+    contact: '',        // an e-mail for questions (empty: GitHub Issues)
     country: 'Denmark',
     updated: '11 December 2026'
   },
