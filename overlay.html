@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Completion Overlay</title>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
+<script src="data/config.js"></script>
 <!--
   OBS overlay for the VI Map Tracker.
   Add as an OBS "Browser" source:  http://localhost:5173/overlay.html   (the port serve.mjs runs on)
@@ -384,7 +385,25 @@
     popup(d); last = d; first = false;
   }
 
+  /* website version: overlay.html?key=… reads your account (supabase/vi_map_live.sql) every 2.5 s */
+  var KEY = q.get('key'), CL = (window.GTA_CONFIG || {}).cloud || {}, lastAlert = null;
+  function pollCloud() {
+    fetch(CL.url + '/rest/v1/rpc/vi_map_overlay', { method: 'POST', cache: 'no-store',
+      headers: { apikey: CL.key, Authorization: 'Bearer ' + CL.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ k: KEY }) })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        document.body.classList.toggle('offline', !d || !d.summary);
+        if (!d) return;
+        var a = d.alert, ak = a ? (a.key || '') + '|' + a.at : null;
+        if (a && lastAlert !== null && ak !== lastAlert && Date.now() - a.at < 120000) trophyAlert(a);
+        lastAlert = ak || '';
+        if (d.summary) update(d.summary);
+      })
+      .catch(function () { document.body.classList.add('offline'); })
+      .then(function () { setTimeout(pollCloud, 2500); });
+  }
   function connect() {
+    if (KEY && CL.url && CL.key) return pollCloud();
     if (!window.EventSource) return poll();
     var es = new EventSource('api/progress/stream');
     es.onmessage = function (e) { document.body.classList.remove('offline'); try { update(JSON.parse(e.data)); } catch (err) {} };

@@ -2,11 +2,14 @@
    LIVE PROGRESS → OBS OVERLAY
    Sends a small progress summary to the local server (scripts/serve.mjs,
    POST /api/progress) whenever progress changes; overlay.html shows it live.
-   Silently does nothing when the page is not served by serve.mjs.
+   On the website it goes to your account instead (App.Cloud.live, overlay.html?key=…),
+   and new PlayStation trophies become overlay popups from here.
+   Silently does nothing when neither is there.
    ========================================================================== */
 (function () {
   var D = App.Data, S = App.Store;
-  if (location.protocol.indexOf('http') !== 0 || window.GTA_HOSTED) return;
+  var CLOUD = !!(App.Cloud && App.Cloud.on);
+  if (location.protocol.indexOf('http') !== 0 || (window.GTA_HOSTED && !CLOUD)) return;
   var timer = null, disabled = false;
 
   function reqFor(subId) {
@@ -59,11 +62,28 @@
 
   function send() {
     if (disabled) return;
+    if (CLOUD) { if (App.Cloud.signedIn()) App.Cloud.live.push(summary()).catch(function () {}); return; }
     fetch('api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(summary()) })
       .then(function (r) { if (r.status === 404 || r.status === 405) disabled = true; })   // plain static host: no live API
       .catch(function () {});
   }
-  function schedule() { clearTimeout(timer); timer = setTimeout(send, 250); }
+  function schedule() { clearTimeout(timer); timer = setTimeout(send, CLOUD ? 1200 : 250); }
+
+  /* website: a trophy that PSN sync newly reports (earned in the last 30 min) -> popup in OBS */
+  if (CLOUD && App.PSN) {
+    var seen = null;
+    App.PSN.subscribe(function () {
+      var st = App.PSN.status(), list = (st && st.trophies) || []; if (!list.length) return;
+      var earned = list.filter(function (t) { return t.earned; });
+      if (seen) earned.filter(function (t) { return !seen[t.id] && Date.now() - t.earnedAt < 30 * 60000; })
+        .sort(function (a, b) { return a.earnedAt - b.earnedAt; })
+        .forEach(function (t) {
+          App.Cloud.live.alert({ key: t.id + '|' + t.earnedAt, id: t.id, name: t.name, detail: t.detail, type: t.type,
+            icon: String(t.icon || '').indexOf('https://') === 0 ? t.icon : '', rate: t.rate, earnedAt: t.earnedAt, game: st.title ? st.title.name : '' }).catch(function () {});
+        });
+      seen = {}; earned.forEach(function (t) { seen[t.id] = 1; });
+    });
+  }
 
   S.subscribe(schedule);
   D.subscribe(schedule);

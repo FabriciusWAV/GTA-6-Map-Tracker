@@ -22,7 +22,6 @@
     var out = [];
     [['map', 'Map', 'Alt+1'], ['dashboard', 'Dashboard', 'Alt+2'], ['checklist', '100% Checklist', 'Alt+3'], ['platinum', 'Platinum', 'Alt+4'],
      ['missing', 'What’s missing', 'Alt+5'], ['overlay', 'OBS Overlay', 'Alt+6'], ['play', 'Play view (phone)', 'Alt+7']].forEach(function (v) {
-      if (v[0] === 'overlay' && window.GTA_HOSTED) return;
       out.push({ kind: 'Page', label: 'Go to ' + v[1], key: v[2], run: function () { location.hash = '#' + v[0]; } });
     });
     var st = App.UI.filters().status;

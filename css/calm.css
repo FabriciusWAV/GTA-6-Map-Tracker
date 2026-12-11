@@ -331,4 +331,3 @@ html.locked body > *:not(.login):not(.toast) { visibility: hidden; }
 .cloud-acct { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 /* server-only tools are hidden on the hosted version */
 html.hosted #backupRestore, html.hosted #phoneBtn { display: none !important; }
-html.hosted .tab-obs { display: none !important; }

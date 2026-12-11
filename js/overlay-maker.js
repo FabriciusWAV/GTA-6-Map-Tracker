@@ -8,6 +8,8 @@
    ========================================================================== */
 (function () {
   var U = App.util, D = App.Data;
+  /* website: the overlay reads your account with a private key (js/cloud.js App.Cloud.live) */
+  var CLOUD = !!(App.Cloud && App.Cloud.on), liveKey = null;
   var LS_CFG = 'gta6tracker.overlayMaker.v1', LS_SAVED = 'gta6tracker.overlays.v1', LS_STAGE = 'gta6tracker.overlayStage.v1';
   var DEF_ACCENT = 'd0577f', DEF_OPACITY = 82, DEF_TITLE = '100% Completion';
   var SWATCHES = ['d0577f', 'c9934b', '62c28a', '4f8cff', '9b6bff', 'e8eaee'];
@@ -53,7 +55,11 @@
     if (l !== 'trophy' && !c.alerts) p.set('alerts', '0');
     return p.toString();
   }
-  function url(c) { var q = params(c || cfg); return new URL('overlay.html' + (q ? '?' + q : ''), location.href).href; }
+  function url(c) {
+    var q = params(c || cfg);
+    if (CLOUD && liveKey) q = (q ? q + '&' : '') + 'key=' + liveKey;
+    return new URL('overlay.html' + (q ? '?' + q : ''), location.href).href;
+  }
 
   /* ---------- markup ---------- */
   function sec(n, title, body, extra) {
@@ -249,6 +255,14 @@
   /* ---------- server status ---------- */
   function checkLive() {
     var b = $('#obLive');
+    if (CLOUD) {
+      App.Cloud.live.key().then(function (k) {
+        var fresh = liveKey !== k; liveKey = k;
+        if (fresh) { sync(); reload(); }
+        b.className = 'ob-live ok'; b.querySelector('span').textContent = 'Live – updates from your account while the tracker is open';
+      }).catch(function () { b.className = 'ob-live bad'; b.querySelector('span').textContent = 'Not live – sign in first'; });
+      return;
+    }
     fetch('api/progress', { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw 0;
       b.className = 'ob-live ok'; b.querySelector('span').textContent = 'Live – overlay is receiving updates';
@@ -319,6 +333,11 @@
     };
     $('#obTestTro').onclick = function () { testTrophy(); };
     $('#obTestObs').onclick = function () {
+      if (CLOUD) {
+        App.Cloud.live.alert({ key: 'test', name: 'Sample Trophy', detail: 'This is how a new trophy will look on stream', type: 'gold', rate: 12.3, test: true })
+          .then(function () { U.toast('Sent a test trophy to your overlay in OBS'); }, function () { U.toast('Could not reach your account – try again'); });
+        return;
+      }
       fetch('api/trophy/test', { method: 'POST' }).then(function (r) {
         if (!r.ok) throw 0; U.toast('Sent a test trophy to every open overlay');
       }).catch(function () { U.toast('Could not reach the server – restart it with the start exe'); });

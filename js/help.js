@@ -22,7 +22,7 @@
     ['Everywhere', [
       ['Ctrl + K', 'Command palette: pages, types, areas, actions, markers'],
       ['/', 'Search (map, checklist and Platinum pages)'],
-      window.GTA_HOSTED ? ['Alt + 1 – 5, 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · Play'] : ['Alt + 1 – 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS · Play'],
+      ['Alt + 1 – 7', 'Map · Dashboard · Checklist · Platinum · What’s missing · OBS · Play'],
       ['?', 'This list']
     ]],
     window.GTA_HOSTED ? null : ['In any program (Start exe running)', [

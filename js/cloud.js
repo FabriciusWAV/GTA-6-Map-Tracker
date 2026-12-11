@@ -78,6 +78,7 @@ App.Cloud = (function () {
     status('Checking your account…', 'busy');
     if (App.PSN && App.PSN.refresh) App.PSN.refresh();
     if (App.Images && App.Images.syncFiles) setTimeout(App.Images.syncFiles, 2500);
+    if (App.Live && App.Live.send) setTimeout(App.Live.send, 1500);            // OBS overlay gets the summary at once
     return pull().then(function (b) {
       var local = localStorage.getItem(PROGRESS);
       if (b && U.isFullBackup(b) && empty(local) && !empty(b.data[PROGRESS])) {
@@ -208,5 +209,24 @@ App.Cloud = (function () {
     get: function (name) { return store('GET', 'object/authenticated/' + BUCKET + '/' + session.uid + '/' + name).then(function (r) { return r.blob(); }); },
     del: function (name) { return store('DELETE', 'object/' + BUCKET + '/' + session.uid + '/' + name); }
   };
-  return { on: true, fn: fn, files: files, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; } };
+  /* OBS overlay: progress summary + trophy popups in public.vi_map_live; OBS reads them with the
+     secret key in the overlay URL (overlay.html?key=…, function vi_map_overlay – supabase/vi_map_live.sql) */
+  var liveKey = null;
+  function liveUp(row) {
+    return fresh().then(function () {
+      return api('/rest/v1/vi_map_live?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: Object.assign({ user_id: session.uid, updated_at: new Date().toISOString() }, row) });
+    }).then(function (rows) { if (rows && rows[0] && rows[0].key) liveKey = rows[0].key; return liveKey; });
+  }
+  var live = {
+    key: function () {
+      if (!session) return Promise.reject(new Error('Sign in first'));
+      if (liveKey) return Promise.resolve(liveKey);
+      return fresh().then(function () { return api('/rest/v1/vi_map_live?select=key&user_id=eq.' + session.uid); })
+        .then(function (rows) { return rows && rows[0] ? (liveKey = rows[0].key) : liveUp({}); });
+    },
+    push: function (summary) { return session ? liveUp({ summary: summary }) : Promise.resolve(); },
+    alert: function (t) { return session ? liveUp({ alert: Object.assign({ at: Date.now() }, t) }) : Promise.reject(new Error('Sign in first')); }
+  };
+  return { on: true, fn: fn, files: files, live: live, saveNow: function () { clearTimeout(timer); return push(); }, signedIn: function () { return !!session; } };
 })();

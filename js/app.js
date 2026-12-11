@@ -662,7 +662,6 @@
     var v = slash >= 0 ? h.slice(0, slash) : h, link = null;
     if (slash >= 0) { try { link = decodeURIComponent(h.slice(slash + 1)); } catch (e) { link = null; } }
     view = VIEWS.indexOf(v) >= 0 ? v : 'map';
-    if (view === 'overlay' && window.GTA_HOSTED) view = 'map';          // OBS overlay needs the local server
     if (view === 'map' && link && link !== selected && D.get(link)) setTimeout(function () { reveal(link); }, 0);
     VIEWS.forEach(function (n) { $('#view-' + n).hidden = n !== view; });
     document.querySelectorAll('#tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.view === view); });
