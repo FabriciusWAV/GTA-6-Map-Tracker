@@ -1,5 +1,5 @@
 /* App version – keep in step with package.json (tests/version.test.mjs checks). Shown in Settings, written into backups. */
-window.GTA_APP_VERSION = '1.0.0';
+window.GTA_APP_VERSION = '1.1.0';
 
 /* Hosted (GitHub Pages): no local server, so backup / PSN / overlay / phone sync are off and
    the login + cloud save (js/cloud.js) takes over. localStorage 'vimap.hosted' = '1' fakes it for testing. */

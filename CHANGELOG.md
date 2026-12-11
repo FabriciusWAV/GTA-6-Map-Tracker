@@ -1,7 +1,27 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 – 2026-12-11
 
+The website version: open it anywhere, no PC server needed.
+
+### Online
+- Runs on GitHub Pages: https://fabriciuswav.github.io/GTA-6-Map-Tracker/
+- Sign in with e-mail and password; progress, notes, own markers, settings and pictures are saved to your account a second after every change.
+- Try it first without an account – progress stays in that browser, and signing up later keeps it.
+- Two devices on one account merge per item: the newest change wins, deletes included, nothing older overwrites it.
+- New versions load by themselves (and F5 always gets the newest).
+- Welcome card with three steps for new visitors.
+- PlayStation trophy sync (beta) and the OBS overlay work from the website, with a private overlay link you can renew.
+
+### Account and privacy
+- Forgot password, change password, download my data, delete account.
+- Privacy Policy, Terms and an About page; no ads, no tracking, no cookies.
+- PlayStation tokens encrypted; at most 100 pictures per account.
+
+### Phones
+- No zoom when tapping text fields on iPhone; touch wording; legal pages fit a phone.
+
+### Also
 - Collectible Cards: pick the sets you go for. Each set shows the cards left and its route length, shortest first; "Keep the 15 shortest" picks them for you.
 - The Play view skips stunt kinds and card sets you have switched off.
 - The search bar turns solid when the Map index is scrolled, so the list no longer shows through it.

@@ -66,6 +66,9 @@ Det meste af indholdet må i dag kun bruges privat. Det skal løses først, elle
 
 ## Fase E – Lancering
 
+> **Status 11-12-2026:** C.7 målt: et første besøg henter 456 KB (GitHub komprimerer; markørfilen 1,8 MB → 203 KB) – intet build-trin nødvendigt. D.5 telefon gennemgået (375 px) og rettet. E.2 feedback via GitHub Issues. E.3 udgivet som **v1.1.0** (CHANGELOG.md, git-tag).
+> Tilbage, kun dig: E.1 lukket beta (Supabase ▸ Auth ▸ "Allow new users to sign up" fra, hvis du vil invitere først) og E.4 del linket.
+
 | # | Opgave | Hvorfor | Str. |
 |---|---|---|---|
 | E.1 | **Lukket beta** med 5–10 venner/streamere (tilmelding slået fra, du inviterer) | Finder fejl i lille skala | M |

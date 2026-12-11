@@ -2,7 +2,7 @@
 
 An interactive GTA VI completion map: a detailed tile map of Leonida, clickable markers, a weighted 100% checklist, and a 55-trophy Platinum tracker. The map, dashboard, checklist and Platinum tracker all share one progress database.
 
-Version **1.0.0** – see [CHANGELOG.md](CHANGELOG.md).
+Version **1.1.0** – see [CHANGELOG.md](CHANGELOG.md).
 
 ## Use it online
 
