@@ -24,3 +24,17 @@ th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
 .missing { color: #e0a866; }
 footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
 .shot { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); margin: 4px 0 8px; display: block; }
+.brand, .top nav a { white-space: nowrap; }
+@media (max-width: 560px) {
+  main { padding: 28px 18px 60px; }
+  .top { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 26px; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .top nav a { margin-left: 0; }
+  h1 { font-size: 26px; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr:first-child { display: none; }
+  td { border: 0; padding: 2px 0; }
+  tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  td:nth-child(2)::before { content: 'Why: '; color: var(--muted); }
+  td:nth-child(3)::before { content: 'Basis: '; color: var(--muted); }
+}

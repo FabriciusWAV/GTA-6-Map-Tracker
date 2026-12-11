@@ -291,15 +291,16 @@ App.Cloud = (function () {
   /* first visit with nothing saved: three short steps, once per browser */
   function welcome() {
     try { if (localStorage.getItem('vimap.welcomed')) return; localStorage.setItem('vimap.welcomed', '1'); } catch (e) {}
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
     var w = document.createElement('div'); w.className = 'login welcome';
     w.innerHTML =
       '<div class="login-card" role="dialog" aria-label="Welcome">' +
         '<div class="login-brand"><span class="vi">VI</span> Map Tracker</div>' +
         '<p class="login-sub">Your map to 100% and the Platinum in GTA VI.</p>' +
         '<ol class="welcome-steps">' +
-          '<li><b>Click a marker</b> on the map and press <b>Found</b> when you have it.</li>' +
+          '<li><b>' + (touch ? 'Tap' : 'Click') + ' a marker</b> on the map and press <b>Found</b> when you have it.</li>' +
           '<li><b>What\'s missing</b> shows everything left for 100% and the Platinum.</li>' +
-          '<li><b>Ctrl K</b> finds anything – a place, a collectible, a setting.</li>' +
+          (touch ? '<li><b>Search</b> finds anything – a place, a collectible, a setting.</li>' : '<li><b>Ctrl K</b> finds anything – a place, a collectible, a setting.</li>') +
         '</ol>' +
         '<button type="button" class="login-go">Start</button>' +
         '<div class="login-links"><button type="button" data-restore>Have a backup file? Restore it</button></div>' +
@@ -315,7 +316,8 @@ App.Cloud = (function () {
   /* guest: the map works at once, progress stays in this browser; one friendly nudge after a few finds */
   function guestStart() {
     guest = true; acct();
-    status('Saved in this browser only', 'down');
+    var el = $('#backupStatus'); if (el) el.textContent = '';
+    dot('down', 'Saved in this browser only');
     if (empty(localStorage.getItem(PROGRESS))) welcome();
     var nudge = function () {
       try { if (localStorage.getItem('vimap.guest.nudged')) return; } catch (e) { return; }
